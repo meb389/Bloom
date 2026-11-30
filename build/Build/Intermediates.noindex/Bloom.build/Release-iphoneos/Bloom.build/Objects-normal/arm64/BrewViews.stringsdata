@@ -1,0 +1,256 @@
+{
+  "source": "/Users/mitchbrudy/Library/Application Support/Claude/scratch-workspaces/17468f95-fb9a-4809-bb45-7bfa80211f2f/28c94566-e3f7-4bba-8004-e84db31ba1b0/scratch-2026-11-29-76b1d6/Bloom/Bloom/Views/BrewViews.swift",
+  "tables": {
+    "Localizable": [
+      {
+        "comment": "",
+        "key": "Brews",
+        "location": {
+          "startingColumn": 30,
+          "startingLine": 56
+        }
+      },
+      {
+        "comment": "",
+        "key": "Log a brew",
+        "location": {
+          "startingColumn": 48,
+          "startingLine": 34
+        }
+      },
+      {
+        "comment": "",
+        "key": "Log your first brew",
+        "location": {
+          "startingColumn": 63,
+          "startingLine": 34
+        }
+      },
+      {
+        "comment": "",
+        "key": "Delete",
+        "location": {
+          "startingColumn": 51,
+          "startingLine": 45
+        }
+      },
+      {
+        "comment": "",
+        "key": "Log a brew",
+        "location": {
+          "startingColumn": 45,
+          "startingLine": 63
+        }
+      },
+      {
+        "comment": "",
+        "key": "No brew settings recorded",
+        "location": {
+          "startingColumn": 18,
+          "startingLine": 142
+        }
+      },
+      {
+        "comment": "",
+        "key": "Delete this brew?",
+        "location": {
+          "startingColumn": 29,
+          "startingLine": 250
+        }
+      },
+      {
+        "comment": "",
+        "key": "Brew again with these settings",
+        "location": {
+          "startingColumn": 27,
+          "startingLine": 231
+        }
+      },
+      {
+        "comment": "",
+        "key": "Edit",
+        "location": {
+          "startingColumn": 62,
+          "startingLine": 243
+        }
+      },
+      {
+        "comment": "",
+        "key": "Delete",
+        "location": {
+          "startingColumn": 88,
+          "startingLine": 244
+        }
+      },
+      {
+        "comment": "",
+        "key": "Delete",
+        "location": {
+          "startingColumn": 20,
+          "startingLine": 251
+        }
+      },
+      {
+        "comment": "",
+        "key": "Log a Brew",
+        "location": {
+          "startingColumn": 44,
+          "startingLine": 432
+        }
+      },
+      {
+        "comment": "",
+        "key": "Edit Brew",
+        "location": {
+          "startingColumn": 59,
+          "startingLine": 432
+        }
+      },
+      {
+        "comment": "",
+        "key": "Beans",
+        "location": {
+          "startingColumn": 25,
+          "startingLine": 356
+        }
+      },
+      {
+        "comment": "",
+        "key": "Brew",
+        "location": {
+          "startingColumn": 25,
+          "startingLine": 373
+        }
+      },
+      {
+        "comment": "",
+        "key": "Rating",
+        "location": {
+          "startingColumn": 25,
+          "startingLine": 404
+        }
+      },
+      {
+        "comment": "",
+        "key": "Flavor profile",
+        "location": {
+          "startingColumn": 25,
+          "startingLine": 409
+        }
+      },
+      {
+        "comment": "",
+        "key": "Tasting notes",
+        "location": {
+          "startingColumn": 25,
+          "startingLine": 419
+        }
+      },
+      {
+        "comment": "",
+        "key": "Notes",
+        "location": {
+          "startingColumn": 25,
+          "startingLine": 424
+        }
+      },
+      {
+        "comment": "",
+        "key": "Beans",
+        "location": {
+          "startingColumn": 28,
+          "startingLine": 357
+        }
+      },
+      {
+        "comment": "",
+        "key": "None",
+        "location": {
+          "startingColumn": 30,
+          "startingLine": 358
+        }
+      },
+      {
+        "comment": "",
+        "key": "Add new beans",
+        "location": {
+          "startingColumn": 65,
+          "startingLine": 363
+        }
+      },
+      {
+        "comment": "",
+        "key": "Use last settings for these beans",
+        "location": {
+          "startingColumn": 35,
+          "startingLine": 368
+        }
+      },
+      {
+        "comment": "",
+        "key": "When",
+        "location": {
+          "startingColumn": 32,
+          "startingLine": 375
+        }
+      },
+      {
+        "comment": "",
+        "key": "Ratio",
+        "location": {
+          "startingColumn": 40,
+          "startingLine": 382
+        }
+      },
+      {
+        "comment": "",
+        "key": "Grind setting",
+        "location": {
+          "startingColumn": 31,
+          "startingLine": 385
+        }
+      },
+      {
+        "comment": "",
+        "key": "Settings",
+        "location": {
+          "startingColumn": 26,
+          "startingLine": 399
+        }
+      },
+      {
+        "comment": "",
+        "key": "Fill in only what you measure.",
+        "location": {
+          "startingColumn": 26,
+          "startingLine": 401
+        }
+      },
+      {
+        "comment": "",
+        "key": "What would you change next time?",
+        "location": {
+          "startingColumn": 31,
+          "startingLine": 425
+        }
+      },
+      {
+        "comment": "",
+        "key": "Cancel",
+        "location": {
+          "startingColumn": 70,
+          "startingLine": 435
+        }
+      },
+      {
+        "comment": "",
+        "key": "Save",
+        "location": {
+          "startingColumn": 70,
+          "startingLine": 436
+        }
+      }
+    ]
+  },
+  "version": 1
+}

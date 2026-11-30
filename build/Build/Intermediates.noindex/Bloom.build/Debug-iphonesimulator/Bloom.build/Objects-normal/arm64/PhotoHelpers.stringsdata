@@ -1,0 +1,40 @@
+{
+  "source": "/Users/mitchbrudy/Library/Application Support/Claude/scratch-workspaces/17468f95-fb9a-4809-bb45-7bfa80211f2f/28c94566-e3f7-4bba-8004-e84db31ba1b0/scratch-2026-11-29-76b1d6/Bloom/Bloom/Views/PhotoHelpers.swift",
+  "tables": {
+    "Localizable": [
+      {
+        "comment": "",
+        "key": "Choose from Library",
+        "location": {
+          "startingColumn": 58,
+          "startingLine": 84
+        }
+      },
+      {
+        "comment": "",
+        "key": "Take Photo",
+        "location": {
+          "startingColumn": 61,
+          "startingLine": 86
+        }
+      },
+      {
+        "comment": "",
+        "key": "Remove Photo",
+        "location": {
+          "startingColumn": 74,
+          "startingLine": 89
+        }
+      },
+      {
+        "comment": "",
+        "key": "Add a photo of the bag",
+        "location": {
+          "startingColumn": 30,
+          "startingLine": 100
+        }
+      }
+    ]
+  },
+  "version": 1
+}

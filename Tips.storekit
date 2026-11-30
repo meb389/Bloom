@@ -1,0 +1,36 @@
+{
+  "identifier" : "4C1E7A2B",
+  "nonRenewingSubscriptions" : [ ],
+  "products" : [
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "6740000001",
+      "localizations" : [ { "description" : "A quick jolt of thanks", "displayName" : "A shot of espresso", "locale" : "en_US" } ],
+      "productID" : "com.mb.brewjournal.tip.espresso",
+      "referenceName" : "Tip - Espresso",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "6740000002",
+      "localizations" : [ { "description" : "Slowly bloomed gratitude", "displayName" : "A pour-over", "locale" : "en_US" } ],
+      "productID" : "com.mb.brewjournal.tip.pourover",
+      "referenceName" : "Tip - Pour Over",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "9.99",
+      "familyShareable" : false,
+      "internalID" : "6740000003",
+      "localizations" : [ { "description" : "Keeps the grinder humming for weeks", "displayName" : "A whole bag of beans", "locale" : "en_US" } ],
+      "productID" : "com.mb.brewjournal.tip.bag",
+      "referenceName" : "Tip - Bag of Beans",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : { "_failTransactionsEnabled" : false, "_locale" : "en_US", "_storefront" : "USA", "_storeKitErrors" : [ ] },
+  "subscriptionGroups" : [ ],
+  "version" : { "major" : 4, "minor" : 0 }
+}

@@ -1,0 +1,482 @@
+import SwiftUI
+import SwiftData
+
+// MARK: - Journal
+
+struct BrewListView: View {
+    @Query(sort: \Brew.date, order: .reverse) private var brews: [Brew]
+    @Query private var beans: [Bean]
+    @Environment(\.modelContext) private var context
+    @State private var showingAdd = false
+
+    private var grouped: [(String, [Brew])] {
+        let cal = Calendar.current
+        let groups = Dictionary(grouping: brews) { cal.startOfDay(for: $0.date) }
+        return groups.keys.sorted(by: >).map { day in
+            let label: String
+            if cal.isDateInToday(day) { label = "Today" }
+            else if cal.isDateInYesterday(day) { label = "Yesterday" }
+            else { label = day.formatted(.dateTime.weekday(.wide).month().day()) }
+            return (label, groups[day]!)
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 12) {
+                    if brews.isEmpty {
+                        EmptyStateView(symbol: "cup.and.saucer",
+                                       title: "Your brew journal",
+                                       message: beans.isEmpty
+                                       ? "Start by adding some beans, then log each cup — settings, rating and how it tasted."
+                                       : "Log a cup to track your recipe and how it tasted.")
+                        Button(beans.isEmpty ? "Log a brew" : "Log your first brew") { showingAdd = true }
+                            .buttonStyle(PrimaryButtonStyle())
+                            .padding(.horizontal, 40)
+                    } else {
+                        ForEach(grouped, id: \.0) { label, items in
+                            SectionHeader(title: label).padding(.top, 8)
+                            ForEach(items) { brew in
+                                NavigationLink(value: brew) { BrewRow(brew: brew) }
+                                    .buttonStyle(.plain)
+                                    .contextMenu {
+                                        Button(role: .destructive) { context.delete(brew) } label: {
+                                            Label("Delete", systemImage: "trash")
+                                        }
+                                    }
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 24)
+            }
+            .bloomScreen()
+            .navigationTitle("Brews")
+            .supportButton()
+            .navigationDestination(for: Brew.self) { BrewDetailView(brew: $0) }
+            .navigationDestination(for: Bean.self) { BeanDetailView(bean: $0) }
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { showingAdd = true } label: { Image(systemName: "plus") }
+                        .accessibilityLabel("Log a brew")
+                }
+            }
+            .sheet(isPresented: $showingAdd) { BrewFormView(brew: nil) }
+        }
+    }
+}
+
+struct BrewRow: View {
+    let brew: Brew
+    var showBean = true
+
+    var body: some View {
+        HStack(spacing: 14) {
+            if showBean {
+                BeanThumbnail(data: brew.bean?.photoData, size: 56, corner: 12)
+            } else {
+                Image(systemName: Suggestions.methodSymbol(brew.method))
+                    .font(.title3)
+                    .foregroundStyle(Theme.moss)
+                    .frame(width: 44, height: 44)
+                    .background(Theme.sage.opacity(0.3), in: Circle())
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(showBean ? (brew.bean?.displayName ?? "Unknown beans")
+                              : (brew.method.isEmpty ? "Brew" : brew.method))
+                    .font(Theme.title(17))
+                    .foregroundStyle(Theme.forestDark)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Text(summary)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.bark)
+                    .lineLimit(1)
+                if !brew.flavorNotes.isEmpty {
+                    Text(brew.flavorNotes.prefix(3).joined(separator: " · "))
+                        .font(.caption)
+                        .foregroundStyle(Theme.moss)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: 6) {
+                if brew.stars > 0 { StarsDisplay(rating: brew.stars, size: 10, showsValue: true) }
+                Text(brew.date.formatted(date: showBean ? .omitted : .abbreviated, time: .shortened))
+                    .font(.caption2)
+                    .foregroundStyle(Theme.bark)
+            }
+        }
+        .card()
+    }
+
+    private var summary: String {
+        var parts: [String] = []
+        if showBean, !brew.method.isEmpty { parts.append(brew.method) }
+        if let r = brew.ratioText { parts.append(r) }
+        if !brew.grindSetting.isEmpty { parts.append("Grind \(brew.grindSetting)") }
+        if let t = brew.brewTimeText { parts.append(t) }
+        else if let sched = brew.style.summary(brew.schedule) { parts.append(sched) }
+        return parts.isEmpty ? "No settings recorded" : parts.joined(separator: " · ")
+    }
+}
+
+/// Compact display of a brew's dial-in numbers.
+struct RecipeSummary: View {
+    let brew: Brew
+
+    var body: some View {
+        let items: [(String, String)] = [
+            ("Method", brew.method),
+            ("Dose", brew.dose.map { "\($0.clean) g" } ?? ""),
+            ("Water", brew.water.map { "\($0.clean) g" } ?? ""),
+            ("Ratio", brew.ratioText ?? ""),
+            ("Grind", brew.grindSetting),
+            ("Grinder", brew.grinder),
+            ("Temp", brew.waterTemp.map { "\($0.clean)°C" } ?? ""),
+            ("Time", brew.brewTimeText ?? "")
+        ]
+        if items.allSatisfy({ $0.1.isEmpty }) {
+            Text("No brew settings recorded").font(.subheadline).foregroundStyle(Theme.bark)
+        } else {
+            InfoGrid(items: items)
+        }
+    }
+}
+
+extension Double {
+    var clean: String {
+        truncatingRemainder(dividingBy: 1) == 0 ? String(format: "%.0f", self) : String(format: "%.1f", self)
+    }
+}
+
+// MARK: - Detail
+
+struct BrewDetailView: View {
+    let brew: Brew
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @State private var editing = false
+    @State private var brewingAgain = false
+    @State private var confirmDelete = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                if let bean = brew.bean {
+                    NavigationLink(value: bean) {
+                        HStack(spacing: 14) {
+                            BeanThumbnail(data: bean.photoData, size: 64)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(bean.displayName).font(Theme.title(22)).foregroundStyle(Theme.forestDark)
+                                if !bean.subtitle.isEmpty {
+                                    Text(bean.subtitle).font(.subheadline).foregroundStyle(Theme.bark)
+                                }
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Theme.bark.opacity(0.5))
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                HStack {
+                    Text(brew.date.formatted(date: .complete, time: .shortened))
+                        .font(.subheadline).foregroundStyle(Theme.bark)
+                    Spacer()
+                    if brew.stars > 0 { StarsDisplay(rating: brew.stars, size: 16, showsValue: true) }
+                }
+
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionHeader(title: "Recipe")
+                    RecipeSummary(brew: brew)
+                }
+                .card()
+
+                if !brew.schedule.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        SectionHeader(title: brew.style.title)
+                        PourScheduleSummary(schedule: brew.schedule, style: brew.style)
+                    }
+                    .card()
+                }
+
+                if brew.hasProfile || !brew.flavorNotes.isEmpty {
+                    VStack(alignment: .leading, spacing: 14) {
+                        SectionHeader(title: "Flavor")
+                        if brew.hasProfile {
+                            FlavorRadar(series: [.init(values: brew.profile.mapValues(Double.init),
+                                                       color: Theme.forest)])
+                                .frame(height: 220)
+                        }
+                        if !brew.flavorNotes.isEmpty {
+                            FlowLayout { ForEach(brew.flavorNotes, id: \.self) { Chip(text: $0) } }
+                        }
+                    }
+                    .card()
+                }
+
+                if !brew.notes.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionHeader(title: "Notes")
+                        Text(brew.notes).foregroundStyle(Theme.forestDark)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .card()
+                }
+
+                Button { brewingAgain = true } label: {
+                    Label("Brew again with these settings", systemImage: "arrow.clockwise")
+                }
+                .buttonStyle(PrimaryButtonStyle())
+            }
+            .padding()
+        }
+        .bloomScreen()
+        .navigationTitle(brew.method.isEmpty ? "Brew" : brew.method)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button { editing = true } label: { Label("Edit", systemImage: "pencil") }
+                    Button(role: .destructive) { confirmDelete = true } label: { Label("Delete", systemImage: "trash") }
+                } label: { Image(systemName: "ellipsis.circle") }
+            }
+        }
+        .sheet(isPresented: $editing) { BrewFormView(brew: brew) }
+        .sheet(isPresented: $brewingAgain) { BrewFormView(brew: nil, preselectedBean: brew.bean, template: brew) }
+        .confirmationDialog("Delete this brew?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                context.delete(brew)
+                dismiss()
+            }
+        }
+    }
+}
+
+// MARK: - Form
+
+struct BrewDraft {
+    var date = Date()
+    var bean: Bean?
+    var method = "", grinder = "", grindSetting = "", notes = ""
+    var dose: Double?, water: Double?
+    var schedule = PourSchedule()
+    var totalSeconds: Int?
+    var rating: Double = 0   // 0 = not rated
+    var profile: [FlavorAxis: Int] = [:]
+    var flavorNotes: [String] = []
+
+    init() {}
+
+    init(_ b: Brew) {
+        date = b.date; bean = b.bean; method = b.method; grinder = b.grinder
+        grindSetting = b.grindSetting; notes = b.notes
+        rating = b.stars; profile = b.profile; flavorNotes = b.flavorNotes
+        copySettings(from: b)
+    }
+
+    mutating func copySettings(from b: Brew) {
+        method = b.method; grinder = b.grinder; grindSetting = b.grindSetting
+        dose = b.dose; water = b.water
+        schedule = b.schedule
+        // Brews logged before pour schedules existed kept a single temperature.
+        if schedule.isEmpty, let t = b.waterTemp { schedule.bloom.temp = t }
+        totalSeconds = b.brewSeconds
+    }
+
+    var ratioText: String? {
+        guard let dose, let water, dose > 0 else { return nil }
+        return "1:\(String(format: "%.1f", water / dose))"
+    }
+
+    var style: BrewStyle { BrewStyle.forMethod(method) }
+
+    var timingSummary: String? {
+        let stages = style.summary(schedule)
+        // Skip the total when it only repeats a time already in the summary (e.g. cold brew "Steep 16 h").
+        let total = totalSeconds.flatMap { t -> String? in
+            let shown = style.totalEntry.display(t)
+            return stages?.contains(shown) == true ? nil : style.totalText(t)
+        }
+        let parts = [stages, total].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    func apply(to b: Brew) {
+        b.date = date; b.bean = bean; b.method = method.trimmed; b.grinder = grinder.trimmed
+        b.grindSetting = grindSetting.trimmed; b.notes = notes.trimmed
+        b.dose = dose; b.water = water
+        var cleaned = schedule
+        cleaned.pulses = style.followingStages(schedule).filter { !$0.isEmpty }
+        b.schedule = cleaned
+        b.waterTemp = cleaned.leadTemp
+        b.brewSeconds = totalSeconds
+        b.stars = rating; b.flavorNotes = flavorNotes
+        for axis in FlavorAxis.allCases { b.set(axis, profile[axis] ?? 0) }
+    }
+}
+
+struct BrewFormView: View {
+    let brew: Brew?
+    var preselectedBean: Bean? = nil
+    var template: Brew? = nil
+
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @Query(sort: \Bean.createdAt, order: .reverse) private var beans: [Bean]
+    @Query(sort: \Brew.date, order: .reverse) private var allBrews: [Brew]
+    @State private var draft = BrewDraft()
+    @State private var loaded = false
+    @State private var addingBean = false
+    @State private var celebrating = false
+
+    private var usedNotes: [String] {
+        var counts: [String: Int] = [:]
+        for b in allBrews { for n in b.flavorNotes { counts[n, default: 0] += 1 } }
+        let used = counts.sorted { $0.value > $1.value }.map(\.key)
+        return used + Suggestions.flavorNotes.filter { s in !used.contains(where: { $0.caseInsensitiveCompare(s) == .orderedSame }) }
+    }
+
+    private var previousGrinders: [String] {
+        Array(Set(allBrews.map(\.grinder).filter { !$0.isEmpty })).sorted()
+    }
+
+    private var lastBrewOfBean: Brew? {
+        guard let bean = draft.bean else { return nil }
+        return bean.brews.filter { $0 !== brew }.max { $0.date < $1.date }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Group {
+                Section("Beans") {
+                    Picker("Beans", selection: $draft.bean) {
+                        Text("None").tag(Bean?.none)
+                        ForEach(beans.filter { !$0.isFinished || $0 === draft.bean }) { bean in
+                            Text(bean.displayName).tag(Optional(bean))
+                        }
+                    }
+                    Button { addingBean = true } label: { Label("Add new beans", systemImage: "plus") }
+                    if brew == nil, template == nil, let last = lastBrewOfBean, last.method != "" || last.dose != nil {
+                        Button {
+                            withAnimation { draft.copySettings(from: last) }
+                        } label: {
+                            Label("Use last settings for these beans", systemImage: "arrow.clockwise")
+                        }
+                    }
+                }
+
+                Section("Brew") {
+                    SuggestingField(title: "Method", text: $draft.method, suggestions: Suggestions.methods)
+                    DatePicker("When", selection: $draft.date)
+                }
+
+                Section {
+                    NumberRow(title: "Dose", unit: "g", value: $draft.dose)
+                    NumberRow(title: "Water / yield", unit: "g", value: $draft.water)
+                    if let r = draft.ratioText {
+                        LabeledContent("Ratio", value: r).foregroundStyle(Theme.moss)
+                    }
+                    SuggestingField(title: "Grinder", text: $draft.grinder, suggestions: previousGrinders)
+                    TextField("Grind setting", text: $draft.grindSetting)
+                    NavigationLink {
+                        PourScheduleView(style: draft.style, schedule: $draft.schedule, totalSeconds: $draft.totalSeconds)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(draft.style.title)
+                            Text(draft.timingSummary ?? "Temps & times")
+                                .font(.subheadline)
+                                .foregroundStyle(draft.timingSummary == nil ? Theme.bark.opacity(0.6) : Theme.moss)
+                                .lineLimit(2)
+                        }
+                        .padding(.vertical, 2)
+                    }
+                } header: {
+                    Text("Settings")
+                } footer: {
+                    Text("Fill in only what you measure.")
+                }
+
+                Section("Rating") {
+                    RatingSlider(rating: $draft.rating)
+                        .padding(.vertical, 6)
+                }
+
+                Section("Flavor profile") {
+                    ForEach(FlavorAxis.allCases) { axis in
+                        FlavorAxisPicker(axis: axis, value: Binding(
+                            get: { draft.profile[axis] ?? 0 },
+                            set: { draft.profile[axis] = $0 }
+                        ))
+                        .padding(.vertical, 4)
+                    }
+                }
+
+                Section("Tasting notes") {
+                    TagPicker(selection: $draft.flavorNotes, suggestions: usedNotes)
+                        .padding(.vertical, 6)
+                }
+
+                Section("Notes") {
+                    TextField("What would you change next time?", text: $draft.notes, axis: .vertical)
+                        .lineLimit(3...8)
+                }
+                }
+                .listRowBackground(Theme.creamLight)
+            }
+            .bloomScreen()
+            .navigationTitle(brew == nil ? "Log a Brew" : "Edit Brew")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).bold() }
+            }
+            .sheet(isPresented: $addingBean) {
+                // Select the bean as soon as it's saved.
+                BeanFormView(bean: nil) { draft.bean = $0 }
+            }
+            .onAppear(perform: load)
+        }
+        .overlay {
+            if celebrating {
+                SaveCelebration.brew(stars: draft.rating, detail: celebrationDetail) { dismiss() }
+                    .transition(.opacity)
+            }
+        }
+        .interactiveDismissDisabled(celebrating)
+    }
+
+    private var celebrationDetail: String {
+        [draft.bean?.displayName, draft.method.trimmed.isEmpty ? nil : draft.method.trimmed]
+            .compactMap { $0 }
+            .joined(separator: " · ")
+    }
+
+    private func load() {
+        guard !loaded else { return }
+        loaded = true
+        if let brew {
+            draft = BrewDraft(brew)
+        } else {
+            draft.bean = preselectedBean ?? beans.first(where: { !$0.isFinished })
+            if let template { draft.copySettings(from: template) }
+        }
+    }
+
+    private func save() {
+        let target = brew ?? Brew()
+        if brew == nil { context.insert(target) }
+        draft.apply(to: target)
+        if brew == nil {
+            // New brews get a short celebration; edits just close.
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            withAnimation(.easeOut(duration: 0.25)) { celebrating = true }
+        } else {
+            dismiss()
+        }
+    }
+}

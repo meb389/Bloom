@@ -1,0 +1,32 @@
+{
+  "source": "/Users/mitchbrudy/Library/Application Support/Claude/scratch-workspaces/17468f95-fb9a-4809-bb45-7bfa80211f2f/28c94566-e3f7-4bba-8004-e84db31ba1b0/scratch-2026-11-29-76b1d6/Bloom/Bloom/BloomApp.swift",
+  "tables": {
+    "Localizable": [
+      {
+        "comment": "",
+        "key": "Brews",
+        "location": {
+          "startingColumn": 17,
+          "startingLine": 42
+        }
+      },
+      {
+        "comment": "",
+        "key": "Beans",
+        "location": {
+          "startingColumn": 17,
+          "startingLine": 43
+        }
+      },
+      {
+        "comment": "",
+        "key": "Palate",
+        "location": {
+          "startingColumn": 17,
+          "startingLine": 44
+        }
+      }
+    ]
+  },
+  "version": 1
+}
