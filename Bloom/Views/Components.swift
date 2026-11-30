@@ -235,6 +235,7 @@ struct SuggestingField: View {
         HStack {
             TextField(title, text: $text)
                 .autocorrectionDisabled()   // names like "Moka" or "Comandante" shouldn't be "fixed"
+                .roomyField()
             if !suggestions.isEmpty {
                 Menu {
                     ForEach(suggestions, id: \.self) { s in
@@ -281,5 +282,113 @@ struct InfoGrid: View {
                 ForEach(filled, id: \.0) { InfoItem(label: $0.0, value: $0.1) }
             }
         }
+    }
+}
+
+// MARK: - Form ergonomics
+
+/// Makes a text field easy to hit: anywhere on its row (full width and height) focuses it,
+/// not just the line of text.
+private struct RoomyField: ViewModifier {
+    @FocusState private var focused: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .focused($focused)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .rowWideTap { focused = true }
+    }
+}
+
+extension View {
+    func roomyField() -> some View { modifier(RoomyField()) }
+
+    /// Extends the tappable area into the list row's own top and bottom padding
+    /// without making the row any taller.
+    func rowWideTap(_ action: @escaping () -> Void) -> some View {
+        self
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: action)
+            .padding(.vertical, -10)
+    }
+}
+
+/// Text button for sheet toolbars. Extra side padding keeps short words like "Save"
+/// in a pill rather than a near-circle on small phones.
+struct SheetBarButton: View {
+    let title: String
+    var bold = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .fontWeight(bold ? .semibold : .regular)
+                .padding(.horizontal, 10)
+        }
+    }
+}
+
+/// A date row that opens a calendar and closes it as soon as a day is picked.
+/// With `includesTime`, a time picker sits beside it and picking a day keeps the time.
+struct DateField: View {
+    let title: String
+    @Binding var date: Date
+    var range: PartialRangeThrough<Date> = ...Date.distantFuture
+    var includesTime = false
+    @State private var open = false
+
+    var body: some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Button { open = true } label: {
+                Text(date.formatted(date: .abbreviated, time: .omitted))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(Theme.creamDeep.opacity(0.7), in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Theme.forest)
+            .accessibilityLabel("\(title), \(date.formatted(date: .long, time: .omitted))")
+            // A bottom sheet rather than a popover: on small phones a popover above
+            // the row ran off the top of the screen.
+            .sheet(isPresented: $open) {
+                VStack(spacing: 4) {
+                    Text(title)
+                        .font(Theme.title(20))
+                        .foregroundStyle(Theme.forestDark)
+                        .padding(.top, 20)
+                    DatePicker(title, selection: Binding(
+                        get: { date },
+                        set: { picked in
+                            date = includesTime ? Self.day(of: picked, timeOf: date) : picked
+                            open = false
+                        }
+                    ), in: range, displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .labelsHidden()
+                    .tint(Theme.forest)
+                    .padding(.horizontal, 16)
+                    Spacer(minLength: 0)
+                }
+                .presentationDetents([.height(470)])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(Theme.cream)
+            }
+            if includesTime {
+                DatePicker("Time", selection: $date, displayedComponents: .hourAndMinute)
+                    .labelsHidden()
+            }
+        }
+        .rowWideTap { open = true }
+    }
+
+    /// The calendar day of `day` at the hour and minute of `time`.
+    private static func day(of day: Date, timeOf time: Date) -> Date {
+        let cal = Calendar.current
+        let t = cal.dateComponents([.hour, .minute, .second], from: time)
+        return cal.date(bySettingHour: t.hour ?? 0, minute: t.minute ?? 0, second: t.second ?? 0, of: day) ?? day
     }
 }

@@ -78,17 +78,12 @@ struct PhotoField: View {
     @State private var pickerItem: PhotosPickerItem?
     @State private var showLibrary = false
     @State private var showCamera = false
+    @State private var choosing = false
 
     var body: some View {
-        Menu {
-            Button { showLibrary = true } label: { Label("Choose from Library", systemImage: "photo.on.rectangle") }
-            if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                Button { showCamera = true } label: { Label("Take Photo", systemImage: "camera") }
-            }
-            if data != nil {
-                Button(role: .destructive) { data = nil } label: { Label("Remove Photo", systemImage: "trash") }
-            }
-        } label: {
+        // A plain button + action sheet. A Menu here made iOS 26 morph the big photo box
+        // into a dark glass blob over the tan card while the menu opened.
+        Button { choosing = true } label: {
             ZStack {
                 if let data, let ui = UIImage(data: data) {
                     Image(uiImage: ui).resizable().scaledToFill()
@@ -106,6 +101,18 @@ struct PhotoField: View {
             .frame(height: 200)
             .frame(maxWidth: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(data == nil ? "Add a photo of the bag" : "Change photo")
+        .confirmationDialog("Bag photo", isPresented: $choosing, titleVisibility: .hidden) {
+            Button("Choose from Library") { showLibrary = true }
+            if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                Button("Take Photo") { showCamera = true }
+            }
+            if data != nil {
+                Button("Remove Photo", role: .destructive) { data = nil }
+            }
         }
         .photosPicker(isPresented: $showLibrary, selection: $pickerItem, matching: .images)
         .fullScreenCover(isPresented: $showCamera) {

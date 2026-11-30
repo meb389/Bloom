@@ -315,7 +315,7 @@ struct BeanFormView: View {
                 }
 
                 Section {
-                    TextField("Name (e.g. Ethiopia Guji)", text: $draft.name)
+                    TextField("Name (e.g. Ethiopia Guji)", text: $draft.name).roomyField()
                     SuggestingField(title: "Roaster", text: $draft.roaster, suggestions: previous(\.roaster))
                 } footer: {
                     Text("Every field is optional — save whenever you like.")
@@ -323,10 +323,10 @@ struct BeanFormView: View {
 
                 Section("Origin") {
                     SuggestingField(title: "Country", text: $draft.origin, suggestions: previous(\.origin))
-                    TextField("Region", text: $draft.region)
-                    TextField("Farm / producer", text: $draft.producer)
-                    TextField("Varietal", text: $draft.varietal)
-                    TextField("Altitude", text: $draft.altitude)
+                    TextField("Region", text: $draft.region).roomyField()
+                    TextField("Farm / producer", text: $draft.producer).roomyField()
+                    TextField("Varietal", text: $draft.varietal).roomyField()
+                    TextField("Altitude", text: $draft.altitude).roomyField()
                 }
 
                 Section("Roast") {
@@ -334,7 +334,7 @@ struct BeanFormView: View {
                     SuggestingField(title: "Roast level", text: $draft.roastLevel, suggestions: Suggestions.roastLevels)
                     Toggle("Roast date", isOn: $draft.hasRoastDate.animation())
                     if draft.hasRoastDate {
-                        DatePicker("Roasted on", selection: $draft.roastDate, in: ...Date(), displayedComponents: .date)
+                        DateField(title: "Roasted on", date: $draft.roastDate, range: ...Date())
                     }
                 }
 
@@ -344,7 +344,7 @@ struct BeanFormView: View {
                 }
 
                 Section("Notes") {
-                    TextField("Anything else worth remembering", text: $draft.notes, axis: .vertical)
+                    TextField("Anything else worth remembering", text: $draft.notes, axis: .vertical).roomyField()
                         .lineLimit(3...8)
                 }
                 }
@@ -354,8 +354,8 @@ struct BeanFormView: View {
             .navigationTitle(bean == nil ? "New Beans" : "Edit Beans")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).bold() }
+                ToolbarItem(placement: .cancellationAction) { SheetBarButton(title: "Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { SheetBarButton(title: "Save", bold: true, action: save) }
             }
             .onAppear {
                 guard !loaded else { return }

@@ -372,7 +372,7 @@ struct BrewFormView: View {
 
                 Section("Brew") {
                     SuggestingField(title: "Method", text: $draft.method, suggestions: Suggestions.methods)
-                    DatePicker("When", selection: $draft.date)
+                    DateField(title: "When", date: $draft.date, includesTime: true)
                 }
 
                 Section {
@@ -382,7 +382,7 @@ struct BrewFormView: View {
                         LabeledContent("Ratio", value: r).foregroundStyle(Theme.moss)
                     }
                     SuggestingField(title: "Grinder", text: $draft.grinder, suggestions: previousGrinders)
-                    TextField("Grind setting", text: $draft.grindSetting)
+                    TextField("Grind setting", text: $draft.grindSetting).roomyField()
                     NavigationLink {
                         PourScheduleView(style: draft.style, schedule: $draft.schedule, totalSeconds: $draft.totalSeconds)
                     } label: {
@@ -422,7 +422,7 @@ struct BrewFormView: View {
                 }
 
                 Section("Notes") {
-                    TextField("What would you change next time?", text: $draft.notes, axis: .vertical)
+                    TextField("What would you change next time?", text: $draft.notes, axis: .vertical).roomyField()
                         .lineLimit(3...8)
                 }
                 }
@@ -432,8 +432,8 @@ struct BrewFormView: View {
             .navigationTitle(brew == nil ? "Log a Brew" : "Edit Brew")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).bold() }
+                ToolbarItem(placement: .cancellationAction) { SheetBarButton(title: "Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { SheetBarButton(title: "Save", bold: true, action: save) }
             }
             .sheet(isPresented: $addingBean) {
                 // Select the bean as soon as it's saved.

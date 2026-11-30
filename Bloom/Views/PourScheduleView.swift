@@ -143,6 +143,7 @@ struct NumberRow: View {
                 .focused($focused)
             Text(unit).foregroundStyle(Theme.bark).frame(width: 34, alignment: .leading)
         }
+        .rowWideTap { focused = true }   // tap anywhere on the row, not just the small number box
         .onChange(of: text) { _, new in
             value = Double(new.trimmed.replacingOccurrences(of: ",", with: "."))
         }
@@ -178,6 +179,7 @@ struct TimeRow: View {
                 .focused($focused)
             Text(entry.unit).foregroundStyle(Theme.bark).frame(width: 34, alignment: .leading)
         }
+        .rowWideTap { focused = true }   // tap anywhere on the row, not just the small number box
         .onChange(of: text) { _, new in seconds = entry.parse(new) }
         .onChange(of: seconds) { _, new in
             // Keep the text in sync when the value changes from outside (e.g. "Use last settings").
