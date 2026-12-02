@@ -19,7 +19,7 @@ When reporting a problem, it helps to include:
 No. There's no account and no sign-up. Open the app and start logging.
 
 ### Where is my journal stored?
-On your iPhone only. Your beans, brews, ratings, notes and photos never leave your device, and I can't see them. See the [privacy policy](../privacy/) for details.
+On your iPhone only. Your beans, brews, ratings, notes and photos never leave your device, and I can't see them. See the [privacy policy](privacy.md) for details.
 
 ### Will my journal move to a new iPhone?
 Yes, if you restore your new iPhone from an iCloud or computer backup of your old one. Your journal is included in your iPhone's normal backups. The app doesn't sync between devices, so data won't appear on another iPhone you're using at the same time.
