@@ -1,3 +1,8 @@
+---
+title: Privacy Policy
+permalink: /privacy/
+---
+
 # Brew Journal Privacy Policy
 
 **Effective date:** December 1, 2026
