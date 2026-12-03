@@ -85,11 +85,72 @@ Requested 2026-11-29. Open questions to settle before building:
 - **How it fits with the tip jar:** consider a "Remove ads" In-App Purchase (one-time or a tip tier), or hide ads for anyone who has tipped. Tips alone may feel odd next to ads.
 - **Kids and sensitive content:** mark the app as not directed at children, and block ad categories that don't fit (gambling, alcohol if wanted) in the AdMob console.
 
+## Marketing site on S3
+
+A basic marketing site for Brew Journal, hosted on Amazon S3, replacing the GitHub Pages site in `docs/`.
+
+Requested 2026-12-02. **Site built** in `site/` (home, privacy, terms, support); see `site/README.md`. Still to do: hosting, domain and switching over.
+
+- **Pages:** a home page (what the app does, screenshots from `AppStoreAssets`, an App Store badge), plus the existing privacy and support pages moved over from `docs/privacy.md` and `docs/support.md`.
+- **How it's built:** plain static HTML/CSS, or a small static site generator. No server needed.
+- **Hosting:** an S3 bucket with CloudFront in front for HTTPS (S3 website hosting alone doesn't serve HTTPS), and a certificate from AWS Certificate Manager.
+- **Domain:** buy a domain (e.g. through Route 53) so the URLs don't change if hosting moves again.
+- **Deploying:** a simple `aws s3 sync` script, plus a CloudFront cache invalidation.
+- **Switching over:** once it's live, update the Privacy Policy URL, Support URL and Marketing URL in App Store Connect, then turn off GitHub Pages. Check nothing else still points at the old `github.io` links.
+
+## Dedicated email address
+
+A Brew Journal email address instead of a personal address.
+
+Requested 2026-12-02. **Created 2026-12-02: `support@brewjournalapp.com`.** Update every contact point that uses `mitchbrudel@icloud.com` today:
+
+- [x] `AppConfig.developerEmail` in `Bloom/Models/AppConfig.swift` (thumbs-down feedback emails go here)
+- [x] `docs/privacy.md`, the Contact section
+- [x] `docs/support.md`, in two places
+- [x] `site/` pages: `index.html`, `privacy.html`, `terms.html`, `support.html` (mailto links and footers)
+- [ ] App Store Connect: the support contact and App Review contact details
+- [x] AWS account (created with the new address)
+- [ ] Use it for the new Firebase, Google Ads, AdMob and Meta accounts, so they aren't tied to a personal address
+
+## Install tracking with Google Firebase
+
+Use Firebase to see installs that come from Google, e.g. Google Ads app campaigns.
+
+Requested 2026-12-02. Builds on the Firebase setup in "Usage analytics" above. Open questions to settle before building:
+
+- **How installs are counted:** Firebase logs `first_open` automatically. Link the Firebase project to Google Ads and import `first_open` as a conversion so Google Ads can count installs and optimize campaigns.
+- **Attribution on iOS:** without App Tracking Transparency permission, Google relies on SKAdNetwork and aggregated modeling, so install numbers per campaign are estimates. Add Google's `SKAdNetworkItems` to `Info.plist` (shared with AdMob).
+- **Advertising ID:** decide whether to collect the IDFA. Doing so needs the ATT prompt and changes the App Privacy answers.
+
+## Meta SDK
+
+Add the Meta (Facebook) SDK later to measure installs and events from Meta ads (Facebook and Instagram).
+
+Requested 2026-12-02, for later, after Firebase. Open questions to settle before building:
+
+- **Setup:** a Meta developer app, the Facebook SDK via Swift Package Manager, app ID and client token in `Info.plist`, and Meta's `SKAdNetworkItems`.
+- **Events:** send only install and a few key events (e.g. brew logged) through the same `Analytics.track(_:)` wrapper, with no free text.
+- **Tracking:** Meta's ad measurement depends on ATT permission. Share one ATT prompt with AdMob and Firebase, and turn off advertiser tracking when permission is denied.
+- **Data use:** turn off automatic event logging and advertiser ID collection until consent rules are settled.
+
+## Update store listing and privacy policy after Firebase and Meta
+
+Adding Firebase and Meta means data leaves the device and goes to third parties, so the public promises have to change before those releases ship.
+
+Requested 2026-12-02. To do in the same release that adds each SDK:
+
+- [ ] **App Store Connect, App Privacy answers:** change from "Data not collected" to list usage data, identifiers and any data used to track, per SDK.
+- [ ] **Privacy policy:** name Google (Firebase, Google Ads, AdMob) and Meta as third parties, say what each receives and why, and how to opt out. Remove "local-only" or "no tracking" wording that's no longer true.
+- [ ] **`PrivacyInfo.xcprivacy`:** add the collected data types and tracking domains. Check the Firebase and Meta SDKs ship their own privacy manifests.
+- [ ] **Store listing:** update the description, promotional text and screenshots that mention privacy or "no tracking".
+- [ ] **In-app:** the ATT usage description, any opt-out setting, and the EU/UK consent form.
+- [ ] **Support page and marketing site:** update any privacy claims there too.
+
 ## Before release
 
 Already noted in code:
 
-- [ ] Set `AppConfig.developerEmail` (currently a placeholder)
+- [x] Set `AppConfig.developerEmail` (now your iCloud address; switch it to the new address, see "Dedicated email address")
 - [ ] Set `AppConfig.appStoreID` once the app is in App Store Connect
 - [ ] Create the three consumable tip products in App Store Connect (IDs in `TipJar.swift`)
 - [x] Replace the placeholder bundle ID with your own (now `com.mb.brewjournal`)

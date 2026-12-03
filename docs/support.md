@@ -5,7 +5,7 @@ permalink: /support/
 
 # Brew Journal Support
 
-Need help with Brew Journal, found a bug, or have an idea for the app? Email **[mitchbrudel@icloud.com](mailto:mitchbrudel@icloud.com)** and I'll get back to you as soon as I can, usually within a few days.
+Need help with Brew Journal, found a bug, or have an idea for the app? Email **[support@brewjournalapp.com](mailto:support@brewjournalapp.com)** and I'll get back to you as soon as I can, usually within a few days.
 
 When reporting a problem, it helps to include:
 
@@ -41,4 +41,4 @@ Tips are optional one-time in-app purchases that support development. They don't
 
 ## Still stuck?
 
-Email **[mitchbrudel@icloud.com](mailto:mitchbrudel@icloud.com)**. Thanks for using Brew Journal!
+Email **[support@brewjournalapp.com](mailto:support@brewjournalapp.com)**. Thanks for using Brew Journal!

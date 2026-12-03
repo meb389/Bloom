@@ -50,4 +50,4 @@ If the app changes how it handles information, for example by adding analytics o
 
 ## Contact
 
-Questions about this policy: [mitchbrudel@icloud.com](mailto:mitchbrudel@icloud.com)
+Questions about this policy: [support@brewjournalapp.com](mailto:support@brewjournalapp.com)
