@@ -1,6 +1,5 @@
-// TODO: set this to the app's App Store link once it exists, e.g. "https://apps.apple.com/app/id1234567890".
-// While it's null, the download buttons read "Coming soon to the App Store".
-const APP_STORE_URL = null;
+// The app's App Store link. If set to null, the download buttons read "Coming soon to the App Store".
+const APP_STORE_URL = "https://apps.apple.com/app/id6840982522";
 
 document.documentElement.classList.add("js");
 

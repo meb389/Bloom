@@ -11,7 +11,7 @@ Plain static HTML/CSS/JS, no build step. Colors match `Bloom/Theme/Theme.swift`.
 
 ## Before launch
 
-- Set `APP_STORE_URL` at the top of `main.js` once the app has an App Store link. Until then the download buttons say "Coming soon to the App Store".
+- `APP_STORE_URL` at the top of `main.js` is the app's App Store link. Set it to `null` and the download buttons say "Coming soon to the App Store".
 - Contact email is `support@brewjournalapp.com` (swapped in 2026-12-02).
 - Screenshots in `img/` are 640px-wide JPEGs made from `AppStoreAssets/raw/`. Re-export them if the app's screens change.
 
@@ -24,11 +24,11 @@ python3 -m http.server 8742 --directory Bloom/site
 ## Deploy to S3
 
 ```bash
-aws s3 sync Bloom/site s3://YOUR-BUCKET --delete --exclude "README.md"
+aws s3 sync Bloom/site s3://brewjournalapp-site --delete --exclude "README.md"
 ```
 
-If CloudFront is in front of the bucket, clear its cache after deploying:
+Then clear the CloudFront cache so the change shows up right away:
 
 ```bash
-aws cloudfront create-invalidation --distribution-id YOUR-DISTRIBUTION-ID --paths "/*"
+aws cloudfront create-invalidation --distribution-id E1ZFLPFDO6TBLV --paths "/*"
 ```

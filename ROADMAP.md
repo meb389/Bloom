@@ -44,6 +44,39 @@ Requested 2026-11-29. Open questions to settle before building:
 - **Feedback:** possibly a "Not for me" option to hide a suggestion, stored locally.
 - **Placement:** directly under "Your ideal cup", since it builds on the same profile.
 
+## Preferences across every bean and brew variable
+
+Expand the Palate preferences (today "Your ideal cup" in `PalateInsights.swift`) beyond the five flavor axes, so they cover every variable we track.
+
+Requested 2026-12-03. Open questions to settle before building:
+
+- **Variables to cover:**
+  - bean: origin, region, producer, varietal, process, roast level, altitude, roaster, roaster's tasting notes
+  - brew: method, grinder and grind setting, ratio (dose to water), water temperature, brew time, flavor notes
+- **How preferences are worked out:** reuse the same weighting as today (4.5★+ count double, 4.0–4.4★ once, under 2★ counts as disliked). For text fields like origin or process, find the values that show up most among loved brews. For numbers like temperature or ratio, show the range of your best cups.
+- **Messy text:** fields are typed freely, so "Ethiopia", "ethiopia" and "Ethiopia " should count as one. Trim spaces, ignore case, and consider suggesting common values (process, roast level) as people type.
+- **Altitude:** stored as text today. Parse it into a number (e.g. "1,900 masl", "1800–2000m") before grouping it into bands.
+- **Enough data:** only show a preference when it rests on a few brews across more than one bean, like the 4+ brews across 4+ beans gate for "Your ideal cup".
+- **How it reads:** short lines such as "You favor washed, light-roast Ethiopians" and "Your best pour overs were 93–95°C at about 1:16". Include an "avoid" line where dislikes are clear.
+- **Feeds the next sections:** the same profile drives "Recommendations on Palate" above and the brew method recommendations below.
+
+## Recommended brew methods for a bean
+
+Suggest how to brew a bean based on the bean itself and the user's preferences.
+
+Requested 2026-12-03, for later. Builds on the expanded preferences above. Open questions to settle before building:
+
+- **What gets recommended:** a brew method (e.g. pour over vs. espresso), with starting settings: ratio, water temperature, grind, and brew time.
+- **Where it shows:** on a bean's detail screen ("Try it as…"), and as a suggestion on Log a Brew once a bean is picked.
+- **What it's based on:**
+  - **the bean:** general rules of thumb, e.g. light washed coffees often suit pour over at higher temperatures, darker roasts often suit espresso, French press or moka pot at lower temperatures, and naturals can shine in immersion or AeroPress
+  - **your history:** methods and settings behind your best-rated brews of similar beans (same origin, process or roast)
+  - **this bean so far:** if you've already brewed it, build on your best brew of it, or suggest a change when ratings were low
+- **Only your gear:** limit suggestions to methods you own, once "My gear" (above) exists.
+- **Show the reason:** a one-line "why" for each suggestion, e.g. "Your best light naturals were AeroPress at 90°C".
+- **Starting a brew:** one tap to start Log a Brew with the suggested method and settings filled in.
+- **On the device:** simple rules over your own data, no server, so the app stays local-only.
+
 ## Usage analytics (event tracking)
 
 An event-tracking back end to see how the app is used: which screens and features people use, where they drop off, and what to improve next.
@@ -97,6 +130,8 @@ Requested 2026-12-02. **Site built** in `site/` (home, privacy, terms, support);
 - **Domain:** buy a domain (e.g. through Route 53) so the URLs don't change if hosting moves again.
 - **Deploying:** a simple `aws s3 sync` script, plus a CloudFront cache invalidation.
 - **Switching over:** once it's live, update the Privacy Policy URL, Support URL and Marketing URL in App Store Connect, then turn off GitHub Pages. Check nothing else still points at the old `github.io` links.
+- [x] **Store links:** `APP_STORE_URL` in `site/main.js` set to `https://apps.apple.com/app/id6840982522` (2026-12-03). If an Android version ever ships, add a Google Play badge and link too.
+- [x] **Redeploy the site** so the download buttons go live (done 2026-12-03) (`aws s3 sync` + CloudFront invalidation, see `site/README.md`).
 
 ## Dedicated email address
 
@@ -146,11 +181,26 @@ Requested 2026-12-02. To do in the same release that adds each SDK:
 - [ ] **In-app:** the ATT usage description, any opt-out setting, and the EU/UK consent form.
 - [ ] **Support page and marketing site:** update any privacy claims there too.
 
+## Bugs
+
+### "Finished" callout looks broken on iPhone 12
+
+Reported 2026-12-03: the "Finished" callout looks messed up on an iPhone 12 (a 390-point-wide screen, narrower than the Pro Max sizes used for screenshots).
+
+- [ ] **Confirm which screen it is and get a screenshot.** Likely candidates:
+  - the "Finished" badge on a bean card in the Beans list (`BeanViews.swift`, around line 104). It shares a row with the stars, rating and brew count, so on a narrow screen it may wrap, squash or get cut off
+  - the "Finished" option in the Beans filter (All / On Shelf / Favorites / Finished), which may truncate with four options
+  - the "Mark bag finished" / "Back on the shelf" button on a bean's detail screen
+- [ ] **Fix:** stop the badge text wrapping (`.fixedSize()` / `.lineLimit(1)`), let the row wrap onto two lines when there isn't room, or move the badge next to the bean name.
+- [ ] **Check:** test in the iPhone 12 / 13 mini / SE simulators and at larger Dynamic Type sizes.
+
 ## Before release
 
 Already noted in code:
 
 - [x] Set `AppConfig.developerEmail` (now your iCloud address; switch it to the new address, see "Dedicated email address")
-- [ ] Set `AppConfig.appStoreID` once the app is in App Store Connect
-- [ ] Create the three consumable tip products in App Store Connect (IDs in `TipJar.swift`)
+The app is live on the App Store (as of 2026-12-03): https://apps.apple.com/us/app/brew-journal-coffee-log/id6840982522
+
+- [x] Set `AppConfig.appStoreID` (`6840982522`, set 2026-12-03). Takes effect in the next App Store update.
+- [x] Create the three consumable tip products in App Store Connect (IDs in `TipJar.swift`)
 - [x] Replace the placeholder bundle ID with your own (now `com.mb.brewjournal`)

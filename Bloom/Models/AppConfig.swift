@@ -5,9 +5,9 @@ enum AppConfig {
     // Thumbs-down feedback is emailed here.
     static let developerEmail = "support@brewjournalapp.com"
 
-    // TODO: Set to the app's Apple ID (the digits in its apps.apple.com link) once it exists in App Store Connect.
+    // The app's Apple ID (the digits in its apps.apple.com link).
     // While nil, thumbs up shows Apple's built-in rating pop-up instead of opening the App Store review page.
-    static let appStoreID: String? = nil
+    static let appStoreID: String? = "6840982522"
 
     static var appStoreReviewURL: URL? {
         appStoreID.flatMap { URL(string: "https://apps.apple.com/app/id\($0)?action=write-review") }
