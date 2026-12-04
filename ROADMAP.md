@@ -20,7 +20,7 @@ Write new App Store copy that highlights what's in the next update. The current 
 - [ ] **Marketing site:** add a line about bag tracking to the beans section of `site/index.html`, then redeploy (see `site/README.md`)
 - [ ] Update `AppStoreAssets/listing.md` with the final copy
 
-### Today (2026-12-04): share brews as links (built, on branch `brew-sharing`)
+### Today (2026-12-04): share brews as links (built, merged to `main`)
 
 A Share button on the brew screen sends a link (`https://www.brewjournalapp.com/r#1.…`). Opening it in Brew Journal shows a preview with "Brew this" and "Add beans to library". Without the app, a page on the site shows the brew and an App Store button. See "Share recipes and brews with others" below for what's in it.
 
