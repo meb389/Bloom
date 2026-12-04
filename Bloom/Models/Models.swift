@@ -56,6 +56,68 @@ final class Bean {
     }
 
     var lastBrewed: Date? { brews.map(\.date).max() }
+
+    // MARK: Bag tracking
+
+    /// Grams in the bag. nil = not tracked.
+    var bagSize: Double?
+    /// When the current bag was opened. Brews before this belong to an earlier bag. nil = count every brew.
+    var bagStartedAt: Date?
+
+    /// A bag with this many brews left or fewer shows as running low.
+    static let lowBrewsLeft = 5
+    /// A bag with this many brews left or fewer offers "Mark bag finished".
+    static let nearlyEmptyBrewsLeft = 2
+
+    /// Brews made from the current bag.
+    var brewsFromBag: [Brew] {
+        guard let start = bagStartedAt else { return brews }
+        return brews.filter { $0.date >= start }
+    }
+
+    /// The dose used for estimates: the average of the last few brews that recorded one.
+    var typicalDose: Double? {
+        let doses = brews.sorted { $0.date > $1.date }.compactMap(\.dose).filter { $0 > 0 }.prefix(5)
+        guard !doses.isEmpty else { return nil }
+        return doses.reduce(0, +) / Double(doses.count)
+    }
+
+    /// Grams left in the bag. Brews logged without a dose count as the typical dose.
+    var gramsLeft: Double? {
+        guard let bagSize, bagSize > 0 else { return nil }
+        let fallback = typicalDose ?? 0
+        let used = brewsFromBag.reduce(0) { $0 + ($1.dose ?? fallback) }
+        return max(0, bagSize - used)
+    }
+
+    /// Whole brews left at the typical dose. nil until there's a bag size and at least one dose.
+    var brewsLeft: Int? {
+        guard let left = gramsLeft, let dose = typicalDose, dose > 0 else { return nil }
+        return Int((left / dose).rounded(.down))
+    }
+
+    var isRunningLow: Bool {
+        guard !isFinished, let left = brewsLeft else { return false }
+        return left <= Self.lowBrewsLeft
+    }
+
+    var isNearlyEmpty: Bool {
+        guard !isFinished, let left = brewsLeft else { return false }
+        return left <= Self.nearlyEmptyBrewsLeft
+    }
+
+    /// e.g. "About 4 brews left", "About 1 brew left", "Bag about empty".
+    var brewsLeftText: String? {
+        guard let left = brewsLeft else { return nil }
+        if left == 0 { return "Bag about empty" }
+        return "About \(left) brew\(left == 1 ? "" : "s") left"
+    }
+
+    /// Start counting a fresh bag of the same coffee.
+    func startNewBag() {
+        bagStartedAt = Date()
+        isFinished = false
+    }
 }
 
 @Model

@@ -52,8 +52,16 @@ struct BeanLibraryView: View {
                                        message: "No beans match this filter.")
                     } else {
                         ForEach(filtered) { bean in
-                            NavigationLink(value: bean) { BeanRow(bean: bean) }
-                                .buttonStyle(.plain)
+                            VStack(spacing: 12) {
+                                NavigationLink(value: bean) { BeanRow(bean: bean) }
+                                    .buttonStyle(.plain)
+                                if bean.isNearlyEmpty {
+                                    Divider().overlay(Theme.creamDeep)
+                                    FinishBagBar(bean: bean)
+                                }
+                            }
+                            .card()
+                            .opacity(bean.isFinished ? 0.75 : 1)
                         }
                     }
                 }
@@ -101,19 +109,66 @@ struct BeanRow: View {
                     if let avg = bean.averageRating { StarsDisplay(rating: avg, showsValue: true) }
                     Text("\(bean.brews.count) brew\(bean.brews.count == 1 ? "" : "s")")
                         .font(.caption).foregroundStyle(Theme.bark)
-                    if bean.isFinished {
-                        Text("Finished").font(.caption2.weight(.semibold))
-                            .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(Theme.creamDeep, in: Capsule())
-                            .foregroundStyle(Theme.bark)
-                    }
+                        .lineLimit(1).fixedSize()
+                }
+                // Status badges get their own line so they never squeeze the rating row on narrow phones.
+                if bean.isFinished {
+                    Text("Finished").font(.caption.weight(.semibold))
+                        .lineLimit(1).fixedSize()
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(Theme.creamDeep, in: Capsule())
+                        .foregroundStyle(Theme.bark)
+                } else if bean.isRunningLow, let left = bean.brewsLeftText {
+                    RunningLowBadge(text: left)
                 }
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Theme.bark.opacity(0.5))
         }
-        .card()
-        .opacity(bean.isFinished ? 0.75 : 1)
+        .contentShape(Rectangle())
+    }
+}
+
+/// Small honey-colored tag for bags with only a few brews left.
+struct RunningLowBadge: View {
+    let text: String
+
+    var body: some View {
+        Label(text, systemImage: "hourglass")
+            .font(.caption.weight(.semibold))
+            .labelStyle(.titleAndIcon)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .background(Theme.honey.opacity(0.18), in: Capsule())
+            .foregroundStyle(Theme.honey.mix(with: Theme.forestDark, by: 0.35))
+            .accessibilityLabel("Running low. \(text)")
+    }
+}
+
+/// Shown under a bean in the library when its bag is nearly empty.
+struct FinishBagBar: View {
+    let bean: Bean
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text("Finished this bag?")
+                .font(.subheadline)
+                .foregroundStyle(Theme.bark)
+            Spacer(minLength: 0)
+            Button {
+                withAnimation(.easeOut(duration: 0.25)) { bean.isFinished = true }
+            } label: {
+                Label("Mark finished", systemImage: "checkmark.circle")
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, 12).padding(.vertical, 7)
+                    .background(Theme.forest, in: Capsule())
+                    .foregroundStyle(Theme.creamLight)
+            }
+            .buttonStyle(.plain)
+        }
     }
 }
 
@@ -147,6 +202,8 @@ struct BeanDetailView: View {
                 }
 
                 stats
+
+                if bean.bagSize != nil, !bean.isFinished { bagCard }
 
                 if !bean.tastingNotes.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
@@ -209,6 +266,11 @@ struct BeanDetailView: View {
                         Label(bean.isFinished ? "Back on the shelf" : "Mark bag finished",
                               systemImage: bean.isFinished ? "arrow.uturn.backward" : "checkmark.circle")
                     }
+                    if bean.bagSize != nil {
+                        Button { withAnimation { bean.startNewBag() } } label: {
+                            Label("Start a new bag", systemImage: "arrow.clockwise")
+                        }
+                    }
                     Button(role: .destructive) { confirmDelete = true } label: { Label("Delete", systemImage: "trash") }
                 } label: { Image(systemName: "ellipsis.circle") }
             }
@@ -231,6 +293,34 @@ struct BeanDetailView: View {
             Divider().frame(height: 32)
             stat(value: bean.lastBrewed.map { $0.formatted(.relative(presentation: .named)) } ?? "–",
                  label: "Last brewed")
+        }
+        .card()
+    }
+
+    private var bagCard: some View {
+        let size = bean.bagSize ?? 0
+        let left = bean.gramsLeft ?? size
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                SectionHeader(title: "Bag")
+                Spacer()
+                Text("\(left.rounded().clean) of \(size.clean) g left")
+                    .font(.subheadline).foregroundStyle(Theme.forestDark)
+            }
+            ProgressView(value: size > 0 ? left / size : 0)
+                .tint(bean.isRunningLow ? Theme.honey : Theme.moss)
+            Text(bean.brewsLeftText ?? "Log a brew with a dose to estimate how many brews are left.")
+                .font(.subheadline)
+                .foregroundStyle(bean.isRunningLow ? Theme.forestDark : Theme.bark)
+            if bean.isNearlyEmpty {
+                Button {
+                    withAnimation { bean.isFinished = true }
+                } label: {
+                    Label("Mark bag finished", systemImage: "checkmark.circle")
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .padding(.top, 2)
+            }
         }
         .card()
     }
@@ -265,6 +355,7 @@ struct BeanDraft {
     var roastDate = Date()
     var tastingNotes: [String] = []
     var photoData: Data?
+    var bagSize: Double?
 
     init() {}
 
@@ -274,6 +365,7 @@ struct BeanDraft {
         roastLevel = b.roastLevel; altitude = b.altitude; notes = b.notes
         tastingNotes = b.tastingNotes; photoData = b.photoData
         if let d = b.roastDate { hasRoastDate = true; roastDate = d }
+        bagSize = b.bagSize
     }
 
     func apply(to b: Bean) {
@@ -282,6 +374,7 @@ struct BeanDraft {
         b.process = process.trimmed; b.roastLevel = roastLevel.trimmed; b.altitude = altitude.trimmed
         b.notes = notes.trimmed; b.tastingNotes = tastingNotes; b.photoData = photoData
         b.roastDate = hasRoastDate ? roastDate : nil
+        b.bagSize = bagSize.flatMap { $0 > 0 ? $0 : nil }
     }
 }
 
@@ -336,6 +429,14 @@ struct BeanFormView: View {
                     if draft.hasRoastDate {
                         DateField(title: "Roasted on", date: $draft.roastDate, range: ...Date())
                     }
+                }
+
+                Section {
+                    NumberRow(title: "Bag size", unit: "g", value: $draft.bagSize)
+                } header: {
+                    Text("Bag")
+                } footer: {
+                    Text("Optional. Each brew's dose is taken off this to estimate how many brews are left.")
                 }
 
                 Section("Roaster's tasting notes") {

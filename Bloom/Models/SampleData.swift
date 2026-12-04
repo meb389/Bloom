@@ -34,6 +34,9 @@ enum SampleData {
                          ["Berry", "Caramel", "Winey"])
         let santos = bean("", "Corner Café", "Brazil", "Natural", "Dark", ["Chocolate", "Nutty"])
         let kenya = bean("Kirinyaga AA", "", "Kenya", "Washed", "Light", [])
+        guji.bagSize = 100    // 2 × 15 g brewed → about 4 brews left (running low)
+        huila.bagSize = 70    // 17 g + 18 g brewed → about 2 brews left (offers "Mark bag finished")
+        santos.bagSize = 1000
 
         func brew(_ bean: Bean, daysAgo: Int, method: String, dose: Double, water: Double, grind: String,
                   rating: Double, profile: [Int], notes: [String]) {

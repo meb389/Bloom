@@ -72,10 +72,176 @@ Requested 2026-12-03, for later. Builds on the expanded preferences above. Open 
   - **the bean:** general rules of thumb, e.g. light washed coffees often suit pour over at higher temperatures, darker roasts often suit espresso, French press or moka pot at lower temperatures, and naturals can shine in immersion or AeroPress
   - **your history:** methods and settings behind your best-rated brews of similar beans (same origin, process or roast)
   - **this bean so far:** if you've already brewed it, build on your best brew of it, or suggest a change when ratings were low
+  - **the bag's age:** see "Changing methods as a bean ages" below
 - **Only your gear:** limit suggestions to methods you own, once "My gear" (above) exists.
 - **Show the reason:** a one-line "why" for each suggestion, e.g. "Your best light naturals were AeroPress at 90°C".
 - **Starting a brew:** one tap to start Log a Brew with the suggested method and settings filled in.
 - **On the device:** simple rules over your own data, no server, so the app stays local-only.
+
+### Changing methods as a bean ages
+
+Requested 2026-12-03. Suggest switching brew methods, or adjusting the recipe, as a bag ages, so the last third of a bag is still enjoyable.
+
+- **Rules of thumb to start with:**
+  - **very fresh (first few days):** lots of CO₂ makes espresso gush and pour overs bloom unevenly. Suggest immersion (French press, AeroPress, Clever), or a longer bloom, while it rests.
+  - **peak window:** the methods that show off clarity and acidity, e.g. pour over for light roasts and espresso once it has rested (often 7–14+ days)
+  - **fading (past the peak):** acidity and aroma drop, so lean on body and sweetness: French press, AeroPress, moka pot, or cold brew. For pour over, a finer grind and hotter water help. For espresso, a finer grind and shorter ratio help.
+  - **end of an old bag:** cold brew, which is forgiving of stale coffee
+- **Your own data first:** once the ideal-aging section has learned your windows, use them, e.g. "Your naturals fell off for pour over after day 25, but you still rated French press 4★+ at day 30".
+- **Per bean type:** the windows differ by roast level and process (darker roasts and naturals usually peak and fade sooner), and by method (espresso usually wants more rest than filter).
+- **How it shows:**
+  - a line on the bean's detail screen, e.g. "Day 28: try it as cold brew or French press"
+  - a gentle suggestion on Log a Brew when the chosen method is outside this bag's best window for it
+  - optionally, a nudge as a favorite bag leaves its pour over window
+- **Only your gear:** suggest methods you own (see "My gear").
+- **Show the reason:** e.g. "Acidity drops after about day 21 for light roasts, and your French press brews held up better".
+- **One tap:** start Log a Brew with the suggested method and adjusted settings filled in.
+
+## iCloud sync and backup
+
+Keep a user's journal safe across devices and when they replace a phone, without adding accounts or a server of our own.
+
+Requested 2026-12-03. **Suggested as the top priority** of the new ideas: today everything lives on one phone, so a lost or replaced iPhone loses the whole journal. Open questions to settle before building:
+
+- **How it works:** SwiftData's built-in CloudKit sync to the user's own private iCloud database. We never see the data, and the app still needs no account.
+- **Model changes CloudKit needs:** every property optional or with a default, no unique constraints, and optional relationships. Check `Bean` and `Brew` in `Models.swift`. Photos (`photoData`, external storage) sync as assets.
+- **Setup:** the iCloud capability with CloudKit, a container (e.g. `iCloud.com.mb.brewjournal`), and Background Modes → Remote notifications. Deploy the CloudKit schema to production before release.
+- **On or off:** on by default when the user is signed into iCloud, with a switch in settings. Show a short status ("Synced with iCloud").
+- **Export:** a separate "Export my journal" as CSV (for spreadsheets) and JSON (full backup, could be imported later), shared through the share sheet.
+- **Privacy wording:** data stays in the user's own iCloud, so "Data not collected" still holds. Mention iCloud in the privacy policy.
+
+## Bag tracking: what's left and freshness
+
+Track how much coffee is left in a bag and how fresh it is.
+
+Requested 2026-12-03. Open questions to settle before building:
+
+- [x] **What's left (built 2026-12-03):** an optional "Bag size" in grams on the bean form. Each brew's dose is taken off it (brews without a dose count as the bean's typical dose, the average of its last 5), giving "About 3 brews left".
+  - Beans list: a "running low" badge at 5 or fewer brews left, plus a "Finished this bag? / Mark finished" button at 2 or fewer.
+  - Bean screen: a Bag card with grams left, a progress bar and the brews-left estimate, with "Mark bag finished" at 2 or fewer.
+  - "Start a new bag" in the bean's ⋯ menu resets the count for a fresh bag of the same coffee (brews before that don't count).
+  - Thresholds are `Bean.lowBrewsLeft` and `Bean.nearlyEmptyBrewsLeft` in `Models.swift`.
+- [ ] **Correcting the estimate:** let people adjust grams left by hand (e.g. after spilling or sharing beans).
+- **Freshness:** use `roastDate` to show "Day 9 off roast". Label rough windows (resting, at its best, fading) that differ for espresso and filter. Keep the wording gentle, since this is a rule of thumb.
+- [x] **Running out:** never marked automatically. The "Mark finished" button appears from 2 brews left.
+- **Reminders (optional):** a local notification when a favorite bag is nearly empty, to reorder. No server needed.
+- **Fits with:** the "Finished" badge (see Bugs) and Home Screen widgets.
+
+## How a bag changes with age, and ideal aging
+
+Track how a bag tastes as it ages, then learn the best days off roast for different kinds of beans and flavor profiles.
+
+Requested 2026-12-03. Builds on bag tracking above. Open questions to settle before building:
+
+- **No new data to enter:** every brew already has a date, and beans can have a `roastDate`, so "days off roast" for any brew is the brew date minus the roast date. Older brews get this for free once a roast date is set. Nudge people to add a roast date when adding a bean, since this needs it (and "Scan the bag" could read it off the label).
+- **Per-bag aging chart:** on a bean's detail screen, plot each brew's rating and flavor sliders (acidity, sweetness, body, bitterness, aftertaste) against days off roast. It shows things like "acidity faded after day 20" or "best around days 10–16". Swift Charts, shown once a bag has 3+ rated brews across at least a week.
+- **Separate the bag from the dial-in:** early brews are often lower because people are still dialing in, not because of age. Compare brews with similar settings where possible, or mark brews that used the dial-in helper's changes.
+- **Your ideal aging, across bags:** group your brews by roast level, process, origin and method (espresso usually wants more rest than filter), then find the days-off-roast window where your ratings peak. E.g. "Your light washed coffees peak days 12–20 for pour over, your naturals earlier, days 7–14".
+- **By flavor profile:** also show how the flavor axes you care about change with age, e.g. "If you love bright acidity, brew light roasts before day 18".
+- **Enough data:** only show a learned window when it rests on several bags of that kind. Until then, use general rules of thumb (the windows in bag tracking), labeled as general guidance, not yours.
+- **Using it:**
+  - freshness labels on beans switch from general windows to your own ("In your sweet spot: days 12–20")
+  - a gentle nudge when a favorite bag is entering or leaving its best window
+  - feeds the "Preferences across every variable" profile (days off roast becomes one more variable) and brew method recommendations, including "Changing methods as a bean ages"
+- **Freezing (optional, later):** a "Frozen on / thawed on" date, so frozen days don't count toward age.
+- **On the device:** worked out from local data only.
+
+## Brew timer on the Lock Screen (Live Activity)
+
+Show the running brew timer on the Lock Screen and in the Dynamic Island, so people don't need to keep the app open with wet hands.
+
+Requested 2026-12-03. Open questions to settle before building:
+
+- **What it shows:** the current step from the timing screen (bloom, pulse 2 of 4, pre-infusion, steep…), a countdown to the next step, and the target weight for pour overs.
+- **How:** ActivityKit with a widget extension, started and stopped from the existing timing screens in `BrewStyle.swift` / `PourScheduleView.swift`. Updated locally, no push server needed.
+- **Alerts:** a short haptic or sound at each step change, with a setting to turn it off.
+- **Ending:** when the brew finishes, tapping the Live Activity opens the app on the rating screen.
+
+## Scan the bag
+
+Fill in a new bean from a photo of its label.
+
+Requested 2026-12-03. Open questions to settle before building:
+
+- **How:** Apple's Vision text recognition, on the device. It reads the photo people already add to a bean.
+- **What it fills in:** roaster, origin, region, producer, varietal, process, roast level, altitude, roast date and tasting notes. Simple matching against known words (e.g. "Washed", "Natural", "Gesha", "masl").
+- **Review before saving:** show the filled-in form with the guessed fields highlighted, so people can fix mistakes. Never save without review.
+- **Privacy:** the photo never leaves the phone.
+
+## Dial-in helper
+
+After a disappointing brew, suggest one specific change to try next time.
+
+Requested 2026-12-03. Open questions to settle before building:
+
+- **When it appears:** after saving a brew rated under about 3.5★, or from a "Help me dial in" button on a brew.
+- **How it knows what went wrong:** the flavor sliders people already fill in (acidity, sweetness, body, bitterness, aftertaste). Ask one quick question ("Sour? Bitter? Weak? Harsh?") only when the sliders aren't filled in.
+- **Rules (on the device, no server):**
+  - sour, thin or weak → likely under-extracted: grind finer, raise the temperature, or extend the brew time
+  - bitter, harsh or drying → likely over-extracted: grind coarser, lower the temperature, or shorten the brew time
+  - watery but not sour → use more coffee (tighter ratio)
+  - heavy or muddy → use less coffee, or a coarser grind for immersion methods
+  - adjust the advice for each timing style (e.g. espresso: change the grind first, aim for the yield in about 25–35 seconds)
+- **One change at a time:** suggest a single tweak with a concrete number ("Try 94°C instead of 91°C") based on this brew's actual settings.
+- **Grind direction:** grind settings are free text and grinders differ (on some, a higher number is coarser). Ask once per grinder which way is finer, or phrase it as "finer" without a number.
+- **Closing the loop:** "Brew again with this change" opens Log a Brew with the change filled in. The next rating shows whether it helped ("Finer grind took this from 3★ to 4.5★").
+- **Learning from history:** once there are several brews of a bean, prefer the changes that raised ratings before.
+
+## Bean dial-in history
+
+A chart of how a bean's brews improved over time.
+
+Requested 2026-12-03. Open questions to settle before building:
+
+- **What it shows:** rating for each brew of a bean in order, with what changed between brews (grind, temperature, ratio, time).
+- **Where:** on the bean's detail screen, once it has 3+ rated brews.
+- **How:** Swift Charts. Tap a point to open that brew.
+- **Fits with:** the dial-in helper above, which can point to the change that helped most.
+
+## Shareable brew cards
+
+A good-looking image of a brew or bean to share on Instagram or in Messages.
+
+Requested 2026-12-03. Open questions to settle before building:
+
+- **What's on it:** bean name and roaster, method and recipe (dose, water, ratio, temperature, time), rating, flavor notes, and optionally the bean photo. Styled in the app's cream and green theme.
+- **Sizes:** a square post and a 9:16 story.
+- **Branding:** a small "Brew Journal" mark and the website, as free word-of-mouth.
+- **How:** SwiftUI's `ImageRenderer` and `ShareLink`. No accounts or uploads. The image is made on the device.
+- **What not to include:** the user's private notes, unless they choose to.
+
+## Saved recipes
+
+Name a recipe and reuse it across beans.
+
+Requested 2026-12-03. Open questions to settle before building:
+
+- **What a recipe holds:** method, dose, water, temperature, grind, brew time and the pour schedule (bloom and pulses), e.g. "My 1:2 espresso" or "4:6 method".
+- **Using one:** pick a recipe on Log a Brew to fill everything in, then adjust. "Brew again" still works for one bean's last brew.
+- **Saving one:** "Save as recipe" from any brew.
+- **Linking:** brews remember which recipe they started from, so Palate can show which recipes you rate highest.
+- **Storage:** a small SwiftData model, synced by iCloud with everything else.
+
+## Siri and Shortcuts
+
+Log brews and start timers by voice or from the Shortcuts app.
+
+Requested 2026-12-03. Open questions to settle before building:
+
+- **Actions (App Intents):** "Log a brew", "Start a pour over timer", "Brew again", and "How many brews are left in this bag?" (with bag tracking).
+- **Where they show:** Siri, Spotlight, the Shortcuts app, and the Action button on newer iPhones.
+- **Fits with:** the Live Activity, so a timer started by Siri shows on the Lock Screen.
+
+## Year in review
+
+A yearly recap people want to share.
+
+Requested 2026-12-03. Open questions to settle before building:
+
+- **What's in it:** cups brewed, grams of coffee, favorite origin, process and method, best-rated bean, most improved bean, and how your taste changed over the year.
+- **When:** from early December, and whenever there's a full year of data. Also reachable from Palate.
+- **Shape:** a few swipeable cards, each one shareable using the brew card design above.
+- **On the device:** worked out from local data only.
 
 ## Usage analytics (event tracking)
 
@@ -83,7 +249,7 @@ An event-tracking back end to see how the app is used: which screens and feature
 
 Requested 2026-11-29 for the near future. **Chosen provider: Google Firebase Analytics** (decided 2026-11-29). It pairs with AdMob below. Open questions to settle before building:
 
-- **Firebase setup:** create a Firebase project, add `GoogleService-Info.plist`, add the Firebase SDK with Swift Package Manager, and call `FirebaseApp.configure()` at launch. Use custom events through the wrapper below. Turn off collection of the advertising ID unless ads need it.
+- **Firebase setup:** create a Firebase project (using `support@brewjournalapp.com`, not a personal address), add `GoogleService-Info.plist`, add the Firebase SDK with Swift Package Manager, and call `FirebaseApp.configure()` at launch. Use custom events through the wrapper below. Turn off collection of the advertising ID unless ads need it.
 - **Privacy promise:** this is the first time data would leave the device, so the app's "local-only" pitch changes. Keep events anonymous: a random install ID, no accounts, and no bean names, notes, photos or other free text people type. Decide whether it's on by default with an opt-out in settings, or opt-in.
 - **App Store requirements:** update the App Privacy answers ("Usage Data", not linked to identity). App Tracking Transparency isn't needed as long as data isn't combined with other companies' data for ads.
 - **First events worth tracking:**
@@ -110,7 +276,7 @@ Requested 2026-11-29. Open questions to settle before building:
 - **Consent in the EU/UK:** use Google's User Messaging Platform (UMP) SDK for the GDPR consent form before ads load.
 - **App Store privacy answers:** change to include identifiers, usage data and advertising data, some "used to track you". This is a big change from "Data not collected", so update the description and any "no tracking" wording.
 - **Setup:**
-  - an AdMob account and app ID
+  - an AdMob account (using `support@brewjournalapp.com`) and app ID
   - `GADApplicationIdentifier` and Google's `SKAdNetworkItems` list in `Info.plist`
   - an ATT usage description
   - the Google Mobile Ads SDK via Swift Package Manager
@@ -118,34 +284,33 @@ Requested 2026-11-29. Open questions to settle before building:
 - **How it fits with the tip jar:** consider a "Remove ads" In-App Purchase (one-time or a tip tier), or hide ads for anyone who has tipped. Tips alone may feel odd next to ads.
 - **Kids and sensitive content:** mark the app as not directed at children, and block ad categories that don't fit (gambling, alcohol if wanted) in the AdMob console.
 
-## Marketing site on S3
+## Marketing site on S3 (done)
 
-A basic marketing site for Brew Journal, hosted on Amazon S3, replacing the GitHub Pages site in `docs/`.
+A marketing site for Brew Journal on Amazon S3, replacing the GitHub Pages site in `docs/`.
 
-Requested 2026-12-02. **Site built** in `site/` (home, privacy, terms, support); see `site/README.md`. Still to do: hosting, domain and switching over.
+Requested 2026-12-02. **Done 2026-12-03.** Live at https://www.brewjournalapp.com. See `site/README.md` for how to deploy.
 
-- **Pages:** a home page (what the app does, screenshots from `AppStoreAssets`, an App Store badge), plus the existing privacy and support pages moved over from `docs/privacy.md` and `docs/support.md`.
-- **How it's built:** plain static HTML/CSS, or a small static site generator. No server needed.
-- **Hosting:** an S3 bucket with CloudFront in front for HTTPS (S3 website hosting alone doesn't serve HTTPS), and a certificate from AWS Certificate Manager.
-- **Domain:** buy a domain (e.g. through Route 53) so the URLs don't change if hosting moves again.
-- **Deploying:** a simple `aws s3 sync` script, plus a CloudFront cache invalidation.
-- **Switching over:** once it's live, update the Privacy Policy URL, Support URL and Marketing URL in App Store Connect, then turn off GitHub Pages. Check nothing else still points at the old `github.io` links.
-- [x] **Store links:** `APP_STORE_URL` in `site/main.js` set to `https://apps.apple.com/app/id6840982522` (2026-12-03). If an Android version ever ships, add a Google Play badge and link too.
-- [x] **Redeploy the site** so the download buttons go live (done 2026-12-03) (`aws s3 sync` + CloudFront invalidation, see `site/README.md`).
+- [x] **Pages:** home, privacy, terms and support in `site/`
+- [x] **Hosting:** S3 bucket `brewjournalapp-site` behind CloudFront (`E1ZFLPFDO6TBLV`) for HTTPS
+- [x] **Domain:** `brewjournalapp.com`, registered and DNS hosted at Squarespace. `www` points at CloudFront. The bare domain redirects to `www` and keeps the path (e.g. `/privacy.html`).
+- [x] **App Store Connect:** Privacy Policy, Support and Marketing URLs point at the new site
+- [x] **Store links:** `APP_STORE_URL` in `site/main.js` set to `https://apps.apple.com/app/id6840982522`. If an Android version ever ships, add a Google Play badge and link too.
+- [x] **Deployed** 2026-12-03 (`aws s3 sync` + CloudFront invalidation)
+- [ ] **Optional tidy-up:** turn off the old GitHub Pages site and remove `docs/`, once nothing points at the old `github.io` links
 
-## Dedicated email address
+## Dedicated email address (done)
 
 A Brew Journal email address instead of a personal address.
 
-Requested 2026-12-02. **Created 2026-12-02: `support@brewjournalapp.com`.** Update every contact point that uses `mitchbrudel@icloud.com` today:
+Requested 2026-12-02. **Created 2026-12-02: `support@brewjournalapp.com`**, now used everywhere the old personal address was:
 
 - [x] `AppConfig.developerEmail` in `Bloom/Models/AppConfig.swift` (thumbs-down feedback emails go here)
-- [x] `docs/privacy.md`, the Contact section
-- [x] `docs/support.md`, in two places
-- [x] `site/` pages: `index.html`, `privacy.html`, `terms.html`, `support.html` (mailto links and footers)
-- [ ] App Store Connect: the support contact and App Review contact details
-- [x] AWS account (created with the new address)
-- [ ] Use it for the new Firebase, Google Ads, AdMob and Meta accounts, so they aren't tied to a personal address
+- [x] `docs/privacy.md`, `docs/support.md`
+- [x] `site/` pages (mailto links and footers)
+- [x] App Store Connect: the support contact and App Review contact details
+- [x] AWS account
+
+When creating the Firebase, Google Ads, AdMob and Meta accounts, sign up with this address too (noted in those sections).
 
 ## Install tracking with Google Firebase
 
@@ -163,7 +328,7 @@ Add the Meta (Facebook) SDK later to measure installs and events from Meta ads (
 
 Requested 2026-12-02, for later, after Firebase. Open questions to settle before building:
 
-- **Setup:** a Meta developer app, the Facebook SDK via Swift Package Manager, app ID and client token in `Info.plist`, and Meta's `SKAdNetworkItems`.
+- **Setup:** a Meta developer account (using `support@brewjournalapp.com`) and app, the Facebook SDK via Swift Package Manager, app ID and client token in `Info.plist`, and Meta's `SKAdNetworkItems`.
 - **Events:** send only install and a few key events (e.g. brew logged) through the same `Analytics.track(_:)` wrapper, with no free text.
 - **Tracking:** Meta's ad measurement depends on ATT permission. Share one ATT prompt with AdMob and Firebase, and turn off advertiser tracking when permission is denied.
 - **Data use:** turn off automatic event logging and advertiser ID collection until consent rules are settled.
@@ -183,16 +348,9 @@ Requested 2026-12-02. To do in the same release that adds each SDK:
 
 ## Bugs
 
-### "Finished" callout looks broken on iPhone 12
+### "Finished" callout looks broken on iPhone 12 (fixed)
 
-Reported 2026-12-03: the "Finished" callout looks messed up on an iPhone 12 (a 390-point-wide screen, narrower than the Pro Max sizes used for screenshots).
-
-- [ ] **Confirm which screen it is and get a screenshot.** Likely candidates:
-  - the "Finished" badge on a bean card in the Beans list (`BeanViews.swift`, around line 104). It shares a row with the stars, rating and brew count, so on a narrow screen it may wrap, squash or get cut off
-  - the "Finished" option in the Beans filter (All / On Shelf / Favorites / Finished), which may truncate with four options
-  - the "Mark bag finished" / "Back on the shelf" button on a bean's detail screen
-- [ ] **Fix:** stop the badge text wrapping (`.fixedSize()` / `.lineLimit(1)`), let the row wrap onto two lines when there isn't room, or move the badge next to the bean name.
-- [ ] **Check:** test in the iPhone 12 / 13 mini / SE simulators and at larger Dynamic Type sizes.
+Reported 2026-12-03. **Fixed 2026-12-03:** the "Finished" badge on a bean card shared a line with the stars and brew count. On 390-point-wide screens (iPhone 12/13) it wrapped to "Fin-ished" and squeezed "2 brews" onto two lines. Status badges ("Finished", "About 4 brews left") now sit on their own line under the rating, and the text column uses the full row width. Checked on the iPhone 13 simulator (same width as the iPhone 12).
 
 ## Before release
 
