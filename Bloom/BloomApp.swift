@@ -1,5 +1,7 @@
 import SwiftUI
 import SwiftData
+import FirebaseCore
+import FirebaseAnalytics
 
 @main
 struct BloomApp: App {
@@ -21,6 +23,13 @@ struct BloomApp: App {
         nav.compactAppearance = appearance
 
         TipJar.shared.startListening()
+
+        // Firebase project brew-journal-a7ea8 (GoogleService-Info.plist).
+        FirebaseApp.configure()
+        #if DEBUG
+        // Keep test runs out of the real numbers. Flip to true to check events in DebugView.
+        Analytics.setAnalyticsCollectionEnabled(false)
+        #endif
     }
 
     var body: some Scene {
