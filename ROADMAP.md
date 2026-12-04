@@ -1,6 +1,49 @@
 # Brew Journal roadmap
 
-Ideas saved for later. Not started.
+The app is live on the App Store (since 2026-12-03): https://apps.apple.com/us/app/brew-journal-coffee-log/id6840982522
+
+## Up next
+
+### Tomorrow (2026-12-04): App Store listing copy for the update
+
+Write new App Store copy that highlights what's in the next update. The current copy is in `AppStoreAssets/listing.md`.
+
+- [ ] **What's New:** replace the version 1.0 welcome text with release notes for this update:
+  - bag tracking: add a bag size and see about how many brews are left
+  - a "running low" badge in the Beans list, and a one-tap "Mark finished" when a bag is nearly empty
+  - "Start a new bag" when you buy the same coffee again
+  - layout fix for the "Finished" badge on smaller iPhones
+- [ ] **Promotional text** (170 characters, can change any time without a new build): lead with bag tracking
+- [ ] **Description:** add bag tracking to the beans section (it currently lists roaster, origin, process… and the shelf/favorites/finished filters)
+- [ ] **Keywords:** consider adding words like "bag" or "inventory" if there's room in the 100 characters
+- [ ] **Screenshots (optional):** a Beans list showing the running-low badge, or a bean screen with the Bag card. Raw screens are in `AppStoreAssets/raw/`.
+- [ ] **Marketing site:** add a line about bag tracking to the beans section of `site/index.html`, then redeploy (see `site/README.md`)
+- [ ] Update `AppStoreAssets/listing.md` with the final copy
+
+### Ship the next update
+
+Everything below is merged to `main` (pushed 2026-12-03) but not yet on the App Store.
+
+**In this update:**
+- Bag tracking: bag size, brews left, running-low badge, Mark finished, Start a new bag (see "Bag tracking" below)
+- Fix: the "Finished" badge no longer wraps on iPhone 12/13-sized screens (see "Bugs")
+- The thumbs-up rating prompt now opens the App Store review page, using `AppConfig.appStoreID` (`6840982522`). Before this, the ID was empty and it showed Apple's built-in rating pop-up.
+
+**Checklist:**
+- [ ] **Version and build number:** the project is at version 1.02, build 1. Make sure the version is higher than the one live on the App Store, and raise the build number for every upload.
+- [ ] **Upgrade test:** install the current App Store version on a phone, log a few brews, then install the new build over it. Check your data is still there and bag size can be added to existing beans. (Only fresh installs were tested so far.)
+- [ ] **Try "Start a new bag"** on a device (not yet tapped through in testing)
+- [ ] **Check the rating prompt** opens the App Store review page
+- [ ] Archive, upload, then in App Store Connect create the new version, pick the build, add the What's New text, and **Submit for Review** (uploading alone doesn't submit it)
+
+### Open items
+- [ ] Bag tracking: let people correct grams left by hand
+- [ ] Optional: turn off the old GitHub Pages site and remove `docs/`
+- [ ] When creating Firebase, Google Ads, AdMob and Meta accounts, use `support@brewjournalapp.com`
+
+## Ideas and planned features
+
+Saved for later. Not started unless marked.
 
 ## Featured beans from partners
 
@@ -352,13 +395,8 @@ Requested 2026-12-02. To do in the same release that adds each SDK:
 
 Reported 2026-12-03. **Fixed 2026-12-03:** the "Finished" badge on a bean card shared a line with the stars and brew count. On 390-point-wide screens (iPhone 12/13) it wrapped to "Fin-ished" and squeezed "2 brews" onto two lines. Status badges ("Finished", "About 4 brews left") now sit on their own line under the rating, and the text column uses the full row width. Checked on the iPhone 13 simulator (same width as the iPhone 12).
 
-## Before release
+## Done
 
-Already noted in code:
-
-- [x] Set `AppConfig.developerEmail` (now your iCloud address; switch it to the new address, see "Dedicated email address")
-The app is live on the App Store (as of 2026-12-03): https://apps.apple.com/us/app/brew-journal-coffee-log/id6840982522
-
-- [x] Set `AppConfig.appStoreID` (`6840982522`, set 2026-12-03). Takes effect in the next App Store update.
-- [x] Create the three consumable tip products in App Store Connect (IDs in `TipJar.swift`)
-- [x] Replace the placeholder bundle ID with your own (now `com.mb.brewjournal`)
+- 2026-12-03: App live on the App Store. Tip products created. `AppConfig.appStoreID` and bundle ID (`com.mb.brewjournal`) set. Feedback email set to `support@brewjournalapp.com`.
+- 2026-12-03: Marketing site live on S3/CloudFront (see "Marketing site on S3").
+- 2026-12-03: Bag tracking (first part) and the iPhone 12 "Finished" badge fix, merged to `main`.
