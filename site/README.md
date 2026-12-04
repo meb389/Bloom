@@ -13,12 +13,14 @@ Plain static HTML/CSS/JS, no build step. Colors match `Bloom/Theme/Theme.swift`.
 
 ## Shared brew links
 
-The app's Share button makes links like `https://www.brewjournalapp.com/r#1.<brew>`. The brew is packed into the part after `#`, which browsers never send to the server, so the site never sees it.
+The app's Share button makes links like `https://www.brewjournalapp.com/r#2.<brew>`. The brew is compressed into the part after `#`, which browsers never send to the server, so the site never sees it.
+
+- **Links must stay under 334 characters.** Longer ones get split by Messages (and Apple's link detector generally): a preview of `/r`, then the rest as plain text. The app keeps links to 320 or less by dropping the least important details first.
 
 - With Brew Journal installed, iOS opens the link in the app (a Universal Link), as allowed by `.well-known/apple-app-site-association`.
 - Without it, `r.html` shows the brew and an App Store button. It reads the same format as `Bloom/Models/SharedBrew.swift`, so change both together.
 - `r.html` goes to S3 as the key `r`, with no extension, because CloudFront serves the bucket directly and won't map `/r` to a file. The deploy steps below do this.
-- Preview locally at `http://localhost:8742/r.html#1.…`.
+- Preview locally at `http://localhost:8742/r.html#2.…`.
 
 ## Before launch
 

@@ -2,14 +2,18 @@ import Foundation
 
 /// A brew packed into a link, so it can be sent to a friend with no server or account.
 ///
-/// Link shape: `https://www.brewjournalapp.com/r#1.<base64url JSON>`.
+/// Link shape: `https://www.brewjournalapp.com/r#2.<base64url of raw-deflated JSON array>`.
 /// Everything after `#` stays in the browser or app; it is never sent to the web server.
 /// The number before the dot is the format version. A newer version than this app knows
 /// shows "Update Brew Journal to open this" instead of failing.
 ///
-/// The site's `r/index.html` page reads the same format, so keep the two in step.
+/// Links must stay short: Messages (and Apple's link detector generally) only treats up to
+/// 334 characters as one link and sends the rest as plain text. See `maxLinkLength`.
+///
+/// The site's `r.html` page reads the same format, so keep the two in step.
 struct SharedBrew: Codable, Equatable {
-    static let formatVersion = 1
+    /// 1 was an uncompressed JSON object (never released). 2 is the compact, compressed array.
+    static let formatVersion = 2
     static let webBase = "https://www.brewjournalapp.com/r"
     /// Also accepted, for testing without a deployed site: `brewjournal://r#1.…`
     static let appScheme = "brewjournal"
@@ -165,11 +169,46 @@ extension SharedBrew {
         case unreadable
     }
 
+    /// Apple's link detector keeps links up to 334 characters whole; leave some room.
+    static let maxLinkLength = 320
+
+    /// The shortest-to-fit link: drops the least important details if the full brew is too long.
     var url: URL {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
-        let json = (try? encoder.encode(self)) ?? Data("{}".utf8)
-        return URL(string: "\(Self.webBase)#\(Self.formatVersion).\(json.base64URLEncoded)")!
+        var fallback: URL?
+        for candidate in trimmedForLink() {
+            guard let url = Self.makeURL(candidate) else { continue }
+            if url.absoluteString.count <= Self.maxLinkLength { return url }
+            fallback = url
+        }
+        return fallback ?? URL(string: Self.webBase)!
+    }
+
+    /// Versions of this brew from full to minimal, in the order details are given up.
+    func trimmedForLink() -> [SharedBrew] {
+        var steps = [self]
+        var b = self
+        b.b?.tn = nil; steps.append(b)                                         // roaster's tasting notes
+        b.b?.rg = nil; b.b?.pr = nil; b.b?.va = nil; b.b?.al = nil; steps.append(b) // extra bean details
+        if let notes = b.fn, notes.count > 3 { b.fn = Array(notes.prefix(3)); steps.append(b) }
+        b.fn = nil; steps.append(b)                                            // brew tasting notes
+        b.f = nil; steps.append(b)                                             // flavor profile
+        b.g = nil; steps.append(b)                                             // grinder name
+        // Last resort: shorten every piece of text.
+        func cut(_ t: String?) -> String? { t.map { String($0.prefix(24)) } }
+        b.m = cut(b.m); b.gs = cut(b.gs)
+        if var bean = b.b {
+            bean.n = cut(bean.n); bean.r = cut(bean.r); bean.o = cut(bean.o); bean.p = cut(bean.p); bean.rl = cut(bean.rl)
+            b.b = bean
+        }
+        steps.append(b)
+        return steps
+    }
+
+    private static func makeURL(_ brew: SharedBrew) -> URL? {
+        guard let json = try? JSONEncoder().encode(brew.wireArray),
+              let packed = try? (json as NSData).compressed(using: .zlib) as Data   // raw DEFLATE
+        else { return nil }
+        return URL(string: "\(webBase)#\(formatVersion).\(packed.base64URLEncoded)")
     }
 
     /// Whether this URL is meant for the shared-brew screen at all.
@@ -178,19 +217,116 @@ extension SharedBrew {
         guard let host = url.host()?.lowercased(),
               host == "www.brewjournalapp.com" || host == "brewjournalapp.com" else { return false }
         let path = url.path()
-        return path == "/r" || path == "/r/" || path == "/r/index.html"
+        return path == "/r" || path == "/r/" || path == "/r.html"
     }
 
     static func decode(_ url: URL) -> Result<SharedBrew, LinkError> {
         guard isBrewLink(url) else { return .failure(.notABrewLink) }
         guard let fragment = url.fragment(percentEncoded: false),
-              let dot = fragment.firstIndex(of: ".") else { return .failure(.unreadable) }
-        guard let version = Int(fragment[..<dot]) else { return .failure(.unreadable) }
+              let dot = fragment.firstIndex(of: "."),
+              let version = Int(fragment[..<dot]) else { return .failure(.unreadable) }
         if version > formatVersion { return .failure(.newerVersion) }
-        guard let data = Data(base64URLEncoded: String(fragment[fragment.index(after: dot)...])),
-              let brew = try? JSONDecoder().decode(SharedBrew.self, from: data)
+        guard version == formatVersion,
+              let packed = Data(base64URLEncoded: String(fragment[fragment.index(after: dot)...])),
+              let json = try? (packed as NSData).decompressed(using: .zlib) as Data,
+              let wire = try? JSONDecoder().decode(WireValue.self, from: json),
+              let brew = SharedBrew(wire: wire)
         else { return .failure(.unreadable) }
         return .success(brew)
+    }
+}
+
+// MARK: - Compact wire format (version 2)
+
+/// A JSON value. The link stores the brew as a positional array, without key names, to keep it short:
+///
+///     [ bean, beanTastingNotes, method, grinder, grindSetting, dose, water, temp, seconds,
+///       stages, rating, profile, tastingNotes ]
+///
+/// - bean: [name, roaster, origin, region, producer, varietal, process, roast, altitude] ("" = none), or null
+/// - stages: [[seconds, temp, water, pressure, setting], …], first stage first; trailing nulls dropped
+/// - profile: [acidity, sweetness, body, bitterness, aftertaste], 0 = not set
+/// Trailing nulls are dropped from every array.
+enum WireValue: Codable, Equatable {
+    case null, number(Double), string(String), array([WireValue])
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if c.decodeNil() { self = .null }
+        else if let n = try? c.decode(Double.self) { self = .number(n) }
+        else if let s = try? c.decode(String.self) { self = .string(s) }
+        else { self = .array(try c.decode([WireValue].self)) }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        switch self {
+        case .null: try c.encodeNil()
+        case .number(let n): try c.encode(n)
+        case .string(let s): try c.encode(s)
+        case .array(let a): try c.encode(a)
+        }
+    }
+
+    static func text(_ s: String?) -> WireValue { s.map(WireValue.string) ?? .null }
+    static func num(_ d: Double?) -> WireValue { d.map(WireValue.number) ?? .null }
+    static func num(_ i: Int?) -> WireValue { i.map { .number(Double($0)) } ?? .null }
+    static func texts(_ a: [String]?) -> WireValue { a.map { .array($0.map(WireValue.string)) } ?? .null }
+
+    /// Drops trailing nulls (and empty strings) so short brews make short links.
+    static func trimmed(_ items: [WireValue]) -> WireValue {
+        var items = items
+        while let last = items.last, last == .null || last == .string("") { items.removeLast() }
+        return .array(items)
+    }
+
+    var string: String? { if case .string(let s) = self, !s.isEmpty { s } else { nil } }
+    var double: Double? { if case .number(let n) = self, n.isFinite { n } else { nil } }
+    var int: Int? { double.map { Int($0) } }
+    var items: [WireValue]? { if case .array(let a) = self { a } else { nil } }
+    var strings: [String]? { items.map { $0.compactMap(\.string) }.flatMap { $0.isEmpty ? nil : $0 } }
+    subscript(_ i: Int) -> WireValue { guard let a = items, i < a.count else { return .null }; return a[i] }
+}
+
+extension SharedBrew {
+    var wireArray: WireValue {
+        let bean: WireValue = b.map { b in
+            .trimmed([b.n, b.r, b.o, b.rg, b.pr, b.va, b.p, b.rl, b.al].map { .string($0 ?? "") })
+        } ?? .null
+        var stages: [WireValue] = []
+        if sb != nil || sp != nil {
+            stages = ([sb ?? SharedStep()] + (sp ?? [])).map { step in
+                .trimmed([.num(step.s), .num(step.t), .num(step.w), .num(step.p), .text(step.x)])
+            }
+        }
+        return .trimmed([
+            bean, .texts(b?.tn), .text(m), .text(g), .text(gs),
+            .num(d), .num(w), .num(t), .num(s),
+            stages.isEmpty ? .null : .array(stages),
+            .num(r), f.map { .array($0.map { .number(Double($0)) }) } ?? .null, .texts(fn),
+        ])
+    }
+
+    init?(wire: WireValue) {
+        guard wire.items != nil else { return nil }
+        if let bean = wire[0].items {
+            func at(_ i: Int) -> String? { i < bean.count ? bean[i].string : nil }
+            b = SharedBean(n: at(0), r: at(1), o: at(2), rg: at(3), pr: at(4), va: at(5), p: at(6), rl: at(7), al: at(8),
+                           tn: wire[1].strings)
+        }
+        m = wire[2].string; g = wire[3].string; gs = wire[4].string
+        d = wire[5].double; w = wire[6].double; t = wire[7].double; s = wire[8].int
+        if let stages = wire[9].items, !stages.isEmpty {
+            let steps = stages.map { v in
+                SharedStep(s: v[0].int, t: v[1].double, w: v[2].double, p: v[3].double, x: v[4].string)
+            }
+            let first = steps[0]
+            sb = (first.s, first.t, first.w, first.p, first.x) == (nil, nil, nil, nil, nil) ? nil : first
+            sp = steps.count > 1 ? Array(steps.dropFirst()) : nil
+        }
+        r = wire[10].double
+        f = wire[11].items?.compactMap(\.int)
+        fn = wire[12].strings
     }
 }
 

@@ -22,7 +22,7 @@ Write new App Store copy that highlights what's in the next update. The current 
 
 ### Today (2026-12-04): share brews as links (built, merged to `main`)
 
-A Share button on the brew screen sends a link (`https://www.brewjournalapp.com/r#1.…`). Opening it in Brew Journal shows a preview with "Brew this" and "Add beans to library". Without the app, a page on the site shows the brew and an App Store button. See "Share recipes and brews with others" below for what's in it.
+A Share button on the brew screen sends a link (`https://www.brewjournalapp.com/r#2.…`). Opening it in Brew Journal shows a preview with "Brew this" and "Add beans to library". Without the app, a page on the site shows the brew and an App Store button. See "Share recipes and brews with others" below for what's in it.
 
 - [x] Link format with a version number (`Bloom/Models/SharedBrew.swift`). Private notes and photos are left out. Grind settings are shown as a note, never copied.
 - [x] Share button on the brew screen (system share sheet, link only)
@@ -31,6 +31,7 @@ A Share button on the brew screen sends a link (`https://www.brewjournalapp.com/
 - [x] Associated Domains entitlement (`Bloom.entitlements`, `applinks:www.brewjournalapp.com`), plus a `brewjournal://` URL scheme for testing
 - [x] Site: `site/r.html` (the shared brew page) and `site/.well-known/apple-app-site-association`
 - [x] Tested in the simulator using `brewjournal://` links, and the web page in a browser
+- [x] **Fixed 2026-12-04: links split in Messages.** Messages only keeps up to 334 characters as one link and sent the rest as text; a full pour over was 531. Links are now a compressed array (format 2, about 300 characters). Very long brews drop details in this order: roaster tasting notes, region/producer/varietal/altitude, extra tasting notes, flavor profile, grinder name. Bean, recipe and pour schedule always stay.
 - [ ] **Deploy the site** with the new steps in `site/README.md` (`r.html` goes up as `/r`, and the association file as JSON). Then check `https://www.brewjournalapp.com/.well-known/apple-app-site-association` loads.
 - [ ] **Try a real Universal Link on a phone:** install a build, send yourself a link in Messages, tap it. (The simulator can't check this until the site is deployed, and Apple's CDN can take a while to pick up the association file.)
 - [ ] When archiving, let Xcode add the Associated Domains capability to the App ID (automatic signing should do it)

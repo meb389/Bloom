@@ -123,7 +123,8 @@
 <script>
 (function () {
   "use strict";
-  var FORMAT_VERSION = 1;
+  // 2: base64url of raw-DEFLATE-compressed JSON array (see "Compact wire format" in SharedBrew.swift).
+  var FORMAT_VERSION = 2;
 
   // Stage names and fields per brew style, matching BrewStyle.swift.
   var STYLES = {
@@ -174,20 +175,41 @@
     return fields.map(function (f) { return field(f, step || {}); }).filter(Boolean).join(" · ");
   }
 
-  function decode(hash) {
+  // Turns the positional array from the link back into named fields.
+  function fromWire(a) {
+    if (!Array.isArray(a)) return null;
+    function at(arr, i) { return Array.isArray(arr) && i < arr.length ? arr[i] : null; }
+    var bean = Array.isArray(a[0]) ? {
+      n: at(a[0], 0), r: at(a[0], 1), o: at(a[0], 2), rg: at(a[0], 3), pr: at(a[0], 4),
+      va: at(a[0], 5), p: at(a[0], 6), rl: at(a[0], 7), al: at(a[0], 8), tn: a[1]
+    } : null;
+    function step(v) { return { s: at(v, 0), t: at(v, 1), w: at(v, 2), p: at(v, 3), x: at(v, 4) }; }
+    var stages = Array.isArray(a[9]) ? a[9].map(step) : [];
+    return {
+      b: bean, m: a[2], g: a[3], gs: a[4], d: a[5], w: a[6], t: a[7], s: a[8],
+      sb: stages[0] || null, sp: stages.slice(1), r: a[10], f: a[11], fn: a[12]
+    };
+  }
+
+  async function inflate(bytes) {
+    var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+
+  async function decode(hash) {
     var h;
     try { h = decodeURIComponent((hash || "").replace(/^#/, "")); } catch (e) { return { error: "unreadable" }; }
     var dot = h.indexOf(".");
     if (dot < 0) return { error: "unreadable" };
     var version = parseInt(h.slice(0, dot), 10);
-    if (!(version >= 1)) return { error: "unreadable" };
     if (version > FORMAT_VERSION) return { error: "newer" };
+    if (version !== FORMAT_VERSION || typeof DecompressionStream === "undefined") return { error: "unreadable" };
     try {
       var b64 = h.slice(dot + 1).replace(/-/g, "+").replace(/_/g, "/");
       while (b64.length % 4) b64 += "=";
       var bytes = Uint8Array.from(atob(b64), function (c) { return c.charCodeAt(0); });
-      var data = JSON.parse(new TextDecoder().decode(bytes));
-      if (!data || typeof data !== "object") return { error: "unreadable" };
+      var data = fromWire(JSON.parse(new TextDecoder().decode(await inflate(bytes))));
+      if (!data) return { error: "unreadable" };
       return { brew: data, payload: h };
     } catch (e) {
       return { error: "unreadable" };
@@ -294,10 +316,10 @@
     el("brew").hidden = false;
   }
 
-  function show() {
+  async function show() {
     el("brew").hidden = true;
     el("problem").hidden = true;
-    var r = decode(location.hash);
+    var r = await decode(location.hash);
     if (r.brew) return render(r);
     if (r.error === "newer") {
       el("problem-title").textContent = "Update Brew Journal to open this";
