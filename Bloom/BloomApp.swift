@@ -37,11 +37,19 @@ struct BloomApp: App {
 }
 
 struct RootView: View {
+    @State private var incomingShare: IncomingShare?
+
     var body: some View {
         TabView {
             Tab("Brews", systemImage: "cup.and.saucer") { BrewListView() }
             Tab("Beans", systemImage: "leaf") { BeanLibraryView() }
             Tab("Palate", systemImage: "chart.bar.xaxis") { PalateView() }
         }
+        // Shared brew links: https://www.brewjournalapp.com/r#… (Universal Link) or brewjournal://r#…
+        .onOpenURL { url in
+            guard SharedBrew.isBrewLink(url) else { return }
+            incomingShare = IncomingShare(result: SharedBrew.decode(url))
+        }
+        .sheet(item: $incomingShare) { SharedBrewView(incoming: $0) }
     }
 }

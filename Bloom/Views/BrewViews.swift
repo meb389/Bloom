@@ -239,6 +239,15 @@ struct BrewDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
+                // Link only: a message alongside it replaces the link when people tap Copy.
+                // The icon is a 256 px copy of the app icon (the AppIcon set can't be loaded as an Image).
+                ShareLink(item: SharedBrew(brew).url,
+                          preview: SharePreview(shareTitle, icon: Image("ShareIcon"))) {
+                    Image(systemName: "square.and.arrow.up")
+                }
+                .accessibilityLabel("Share this brew")
+            }
+            ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button { editing = true } label: { Label("Edit", systemImage: "pencil") }
                     Button(role: .destructive) { confirmDelete = true } label: { Label("Delete", systemImage: "trash") }
@@ -253,6 +262,12 @@ struct BrewDetailView: View {
                 dismiss()
             }
         }
+    }
+
+    /// e.g. "Pour over · Ethiopia Guji"
+    private var shareTitle: String {
+        [brew.method.nonEmpty, brew.bean?.displayName].compactMap { $0 }.joined(separator: " · ")
+            .nonEmpty ?? "A brew from Brew Journal"
     }
 }
 
@@ -276,6 +291,15 @@ struct BrewDraft {
         grindSetting = b.grindSetting; notes = b.notes
         rating = b.stars; profile = b.profile; flavorNotes = b.flavorNotes
         copySettings(from: b)
+    }
+
+    /// Fills in a recipe someone shared. The grinder and grind setting are left for the
+    /// user, since settings don't carry between grinders; the form shows the shared grind as a note.
+    mutating func copySettings(from shared: SharedBrew) {
+        method = shared.method
+        dose = shared.d; water = shared.w
+        schedule = shared.schedule
+        totalSeconds = shared.s
     }
 
     mutating func copySettings(from b: Brew) {
@@ -323,6 +347,8 @@ struct BrewFormView: View {
     let brew: Brew?
     var preselectedBean: Bean? = nil
     var template: Brew? = nil
+    /// A recipe from a shared link, to brew yourself.
+    var shared: SharedBrew? = nil
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -361,7 +387,7 @@ struct BrewFormView: View {
                         }
                     }
                     Button { addingBean = true } label: { Label("Add new beans", systemImage: "plus") }
-                    if brew == nil, template == nil, let last = lastBrewOfBean, last.method != "" || last.dose != nil {
+                    if brew == nil, template == nil, shared == nil, let last = lastBrewOfBean, last.method != "" || last.dose != nil {
                         Button {
                             withAnimation { draft.copySettings(from: last) }
                         } label: {
@@ -398,7 +424,11 @@ struct BrewFormView: View {
                 } header: {
                     Text("Settings")
                 } footer: {
-                    Text("Fill in only what you measure.")
+                    if let grind = shared?.grindNote {
+                        Text("Shared grind: \(grind). Grind settings differ between grinders, so start there and adjust to taste.")
+                    } else {
+                        Text("Fill in only what you measure.")
+                    }
                 }
 
                 Section("Rating") {
@@ -462,8 +492,10 @@ struct BrewFormView: View {
         if let brew {
             draft = BrewDraft(brew)
         } else {
-            draft.bean = preselectedBean ?? beans.first(where: { !$0.isFinished })
+            // A shared brew's beans may not be in the library, so don't guess one.
+            draft.bean = preselectedBean ?? (shared == nil ? beans.first(where: { !$0.isFinished }) : nil)
             if let template { draft.copySettings(from: template) }
+            else if let shared { draft.copySettings(from: shared) }
         }
     }
 

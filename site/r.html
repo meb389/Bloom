@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Shared brew page. Deployed as the S3 key "r" (no extension) so links read www.brewjournalapp.com/r#…
+     The brew is in the part after "#", which browsers never send to the server.
+     Reads the same format as Bloom/Models/SharedBrew.swift: keep the two in step. -->
+<title>A shared brew · Brew Journal</title>
+<meta name="description" content="A coffee recipe shared from Brew Journal. Open it in the app to brew it yourself.">
+<meta property="og:title" content="A shared brew from Brew Journal">
+<meta property="og:description" content="Open it in Brew Journal to brew it yourself.">
+<meta property="og:image" content="https://www.brewjournalapp.com/img/og-image.png">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1F3D2B">
+<link rel="icon" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .shared { max-width: 560px; margin: 0 auto; padding: 40px 24px 64px; }
+  .shared .eyebrow { margin-bottom: 8px; }
+  .shared h1 { font-size: clamp(32px, 7vw, 42px); margin: 0 0 6px; }
+  .shared .sub { color: var(--bark); margin: 0 0 12px; }
+  .shared .rating { color: var(--honey); font-weight: 600; margin: 0 0 24px; }
+  .shared .rating span { color: var(--bark); font-weight: 400; font-size: 14px; margin-left: 6px; }
+  .shared .card {
+    background: var(--cream-light); border: 1px solid var(--cream-deep);
+    border-radius: var(--radius); padding: 18px 20px; margin: 0 0 16px;
+  }
+  .shared .card h2 {
+    font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--bark); margin: 0 0 12px;
+  }
+  .shared dl { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; margin: 0; }
+  .shared dt { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--bark); }
+  .shared dd { margin: 2px 0 0; color: var(--forest-dark); }
+  .shared .steps { list-style: none; margin: 0; padding: 0; }
+  .shared .steps li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--cream-deep); font-size: 15px; }
+  .shared .steps li:first-child { border-top: 0; }
+  .shared .steps b { font-weight: 500; }
+  .shared .steps span { color: var(--bark); font-variant-numeric: tabular-nums; text-align: right; }
+  .shared .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; justify-content: flex-start; }
+  .shared .chip { background: rgba(232, 221, 201, .7); color: var(--forest); border-radius: 999px; padding: 5px 12px; font-size: 14px; }
+  .shared .note { color: var(--bark); font-size: 14px; margin: 12px 0 0; }
+  .shared .share-cta { text-align: center; margin-top: 28px; }
+  .shared .share-cta .btn { justify-content: center; }
+  .shared .share-cta p { color: var(--bark); font-size: 14px; margin: 14px 0 0; }
+  .shared .open-app { display: inline-block; margin-top: 12px; font-weight: 600; }
+  .shared[hidden], .shared [hidden] { display: none; }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="img/icon-256.png" alt=""><span>Brew Journal</span></a>
+    <nav class="nav-links">
+      <a href="support.html">Support</a>
+    </nav>
+  </div>
+</header>
+
+<main class="shared" id="brew" hidden>
+  <p class="eyebrow" id="kind">A shared brew</p>
+  <h1 id="title"></h1>
+  <p class="sub" id="subtitle" hidden></p>
+  <p class="rating" id="rating" hidden></p>
+
+  <section class="card" id="recipe-card">
+    <h2>Recipe</h2>
+    <dl id="recipe"></dl>
+    <p class="note" id="grind" hidden></p>
+  </section>
+
+  <section class="card" id="steps-card" hidden>
+    <h2 id="steps-title">Timing</h2>
+    <ul class="steps" id="steps"></ul>
+  </section>
+
+  <section class="card" id="taste-card" hidden>
+    <h2>How it tasted</h2>
+    <div class="chips" id="taste"></div>
+  </section>
+
+  <section class="card" id="bean-card" hidden>
+    <h2>Beans</h2>
+    <dl id="bean"></dl>
+    <div class="chips" id="bean-notes"></div>
+  </section>
+
+  <div class="share-cta">
+    <a class="btn btn-forest" data-app-store href="#">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>
+      <span class="btn-text"><small>Get Brew Journal on the</small>App Store</span>
+    </a>
+    <div><a class="open-app" id="open-app" href="#">Already have the app? Open this brew</a></div>
+    <p>Once it’s installed, tap the link again to brew it yourself.</p>
+  </div>
+</main>
+
+<main class="shared" id="problem" hidden>
+  <p class="eyebrow">Brew Journal</p>
+  <h1 id="problem-title">This link looks incomplete</h1>
+  <p class="sub" id="problem-text">Ask whoever sent it to share it again.</p>
+  <div class="share-cta">
+    <a class="btn btn-forest" data-app-store href="#">
+      <span class="btn-text"><small>Get Brew Journal on the</small>App Store</span>
+    </a>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© <span data-year>2026</span> Mitchell Brudy</span>
+    <nav>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="terms.html">Terms of Service</a>
+      <a href="support.html">Support</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var FORMAT_VERSION = 1;
+
+  // Stage names and fields per brew style, matching BrewStyle.swift.
+  var STYLES = {
+    pulses:   { title: "Bloom & pulses", first: "Bloom", second: "Pulse", repeats: true,
+                f1: ["clock", "t", "w"], f2: ["clock", "t", "wTo"] },
+    espresso: { title: "Pre-infusion & extraction", first: "Pre-infusion", second: "Extraction",
+                f1: ["sec", "p", "t"], f2: ["sec", "p", "t"] },
+    moka:     { title: "Heat & flow", first: "Heat-up", second: "Flow",
+                f1: ["t", "heat", "clock"], f2: ["clock"] },
+    coldBrew: { title: "Steep & dilute", first: "Steep", second: "Dilute",
+                f1: ["hours", "t", "x"], f2: ["w", "x"] },
+    siphon:   { title: "Brew & drawdown", first: "Brew", second: "Drawdown",
+                f1: ["t", "clock", "stirs"], f2: ["clock"] }
+  };
+
+  function styleFor(method) {
+    var m = (method || "").toLowerCase();
+    if (m.indexOf("espresso") >= 0) return "espresso";
+    if (m.indexOf("moka") >= 0) return "moka";
+    if (m.indexOf("cold") >= 0) return "coldBrew";
+    if (m.indexOf("siphon") >= 0 || m.indexOf("syphon") >= 0 || m.indexOf("vacuum") >= 0) return "siphon";
+    return "pulses";
+  }
+
+  function clean(n) { return Number.isInteger(n) ? String(n) : n.toFixed(1); }
+  function clock(s) { return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+  function num(v) { return typeof v === "number" && isFinite(v) ? v : null; }
+  function str(v) { return typeof v === "string" && v.trim() ? v.trim() : null; }
+
+  function field(kind, step) {
+    var s = num(step.s), t = num(step.t), w = num(step.w), p = num(step.p), x = str(step.x);
+    switch (kind) {
+      case "clock": return s === null ? null : clock(s);
+      case "sec": return s === null ? null : (s < 60 ? s + " s" : clock(s));
+      case "hours": return s === null ? null : clean(s / 3600) + " h";
+      case "t": return t === null ? null : clean(t) + "°C";
+      case "w": return w === null ? null : clean(w) + " g";
+      case "wTo": return w === null ? null : "to " + clean(w) + " g";
+      case "p": return p === null ? null : clean(p) + " bar";
+      case "x": return x;
+      case "heat": return x === null ? null : x + " heat";
+      case "stirs": return x === null ? null : (x === "1" ? "1 stir" : x + " stirs");
+    }
+    return null;
+  }
+
+  function describe(fields, step) {
+    return fields.map(function (f) { return field(f, step || {}); }).filter(Boolean).join(" · ");
+  }
+
+  function decode(hash) {
+    var h;
+    try { h = decodeURIComponent((hash || "").replace(/^#/, "")); } catch (e) { return { error: "unreadable" }; }
+    var dot = h.indexOf(".");
+    if (dot < 0) return { error: "unreadable" };
+    var version = parseInt(h.slice(0, dot), 10);
+    if (!(version >= 1)) return { error: "unreadable" };
+    if (version > FORMAT_VERSION) return { error: "newer" };
+    try {
+      var b64 = h.slice(dot + 1).replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      var bytes = Uint8Array.from(atob(b64), function (c) { return c.charCodeAt(0); });
+      var data = JSON.parse(new TextDecoder().decode(bytes));
+      if (!data || typeof data !== "object") return { error: "unreadable" };
+      return { brew: data, payload: h };
+    } catch (e) {
+      return { error: "unreadable" };
+    }
+  }
+
+  function el(id) { return document.getElementById(id); }
+
+  // Text only, never HTML: everything shown here came from the link.
+  function addPairs(dl, pairs) {
+    pairs.forEach(function (pair) {
+      if (!pair[1]) return;
+      var dt = document.createElement("dt"); dt.textContent = pair[0];
+      var dd = document.createElement("dd"); dd.textContent = pair[1];
+      var wrap = document.createElement("div"); wrap.append(dt, dd);
+      dl.append(wrap);
+    });
+    return dl.children.length > 0;
+  }
+
+  function addChips(box, words) {
+    (Array.isArray(words) ? words : []).map(str).filter(Boolean).forEach(function (w) {
+      var c = document.createElement("span"); c.className = "chip"; c.textContent = w;
+      box.append(c);
+    });
+    return box.children.length > 0;
+  }
+
+  function render(r) {
+    var b = r.brew, bean = b.b && typeof b.b === "object" ? b.b : null;
+    var method = str(b.m);
+    var style = STYLES[styleFor(method)];
+
+    var beanName = bean && (str(bean.n) || str(bean.o) || (str(bean.r) ? str(bean.r) + " beans" : null));
+    el("kind").textContent = method ? "A shared " + method : "A shared brew";
+    el("title").textContent = beanName || method || "A shared brew";
+    document.title = (beanName || method || "A shared brew") + " · Brew Journal";
+
+    if (bean) {
+      var sub = [str(bean.r), str(bean.o), str(bean.p)].filter(function (x) { return x && x !== beanName; });
+      if (sub.length) { el("subtitle").textContent = sub.join(" · "); el("subtitle").hidden = false; }
+    }
+    var rating = num(b.r);
+    if (rating && rating > 0) {
+      el("rating").textContent = "★ " + rating.toFixed(1);
+      var their = document.createElement("span"); their.textContent = "their rating";
+      el("rating").append(their);
+      el("rating").hidden = false;
+    }
+
+    var d = num(b.d), w = num(b.w), t = num(b.t), s = num(b.s);
+    var total = s && s > 0 ? (style === STYLES.espresso ? (s < 60 ? s + " s" : clock(s))
+                              : style === STYLES.coldBrew ? clean(s / 3600) + " h" : clock(s)) : null;
+    var hasRecipe = addPairs(el("recipe"), [
+      ["Method", method],
+      ["Dose", d !== null ? clean(d) + " g" : null],
+      ["Water", w !== null ? clean(w) + " g" : null],
+      ["Ratio", d && w ? "1:" + (w / d).toFixed(1) : null],
+      ["Temp", t !== null ? clean(t) + "°C" : null],
+      ["Time", total]
+    ]);
+    var grind = str(b.gs), grinder = str(b.g);
+    if (grind) {
+      el("grind").textContent = "Ground at " + grind + (grinder ? " on a " + grinder : "") +
+        ". Settings differ between grinders, so use it as a starting point.";
+      el("grind").hidden = false;
+    } else if (!hasRecipe) {
+      el("recipe-card").hidden = true;
+    }
+
+    var rows = [];
+    var first = describe(style.f1, b.sb);
+    if (first) rows.push([style.first, first]);
+    var following = Array.isArray(b.sp) ? b.sp : [];
+    if (!style.repeats) following = following.slice(0, 1);
+    following.forEach(function (step, i) {
+      var text = describe(style.f2, step);
+      if (text) rows.push([style.repeats ? style.second + " " + (i + 1) : style.second, text]);
+    });
+    if (rows.length) {
+      el("steps-title").textContent = style.title;
+      rows.forEach(function (row) {
+        var li = document.createElement("li");
+        var name = document.createElement("b"); name.textContent = row[0];
+        var val = document.createElement("span"); val.textContent = row[1];
+        li.append(name, val);
+        el("steps").append(li);
+      });
+      el("steps-card").hidden = false;
+    }
+
+    if (addChips(el("taste"), b.fn)) el("taste-card").hidden = false;
+
+    if (bean) {
+      var hasBean = addPairs(el("bean"), [
+        ["Roaster", str(bean.r)], ["Origin", str(bean.o)], ["Region", str(bean.rg)],
+        ["Producer", str(bean.pr)], ["Varietal", str(bean.va)], ["Process", str(bean.p)],
+        ["Roast", str(bean.rl)], ["Altitude", str(bean.al)]
+      ]);
+      if (addChips(el("bean-notes"), bean.tn) || hasBean) el("bean-card").hidden = false;
+    }
+
+    el("open-app").href = "brewjournal://r#" + r.payload;
+    el("brew").hidden = false;
+  }
+
+  function show() {
+    el("brew").hidden = true;
+    el("problem").hidden = true;
+    var r = decode(location.hash);
+    if (r.brew) return render(r);
+    if (r.error === "newer") {
+      el("problem-title").textContent = "Update Brew Journal to open this";
+      el("problem-text").textContent = "This brew was shared from a newer version of the app.";
+    }
+    el("problem").hidden = false;
+  }
+
+  show();
+})();
+</script>
+<script src="main.js"></script>
+</body>
+</html>

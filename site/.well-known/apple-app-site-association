@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["YQRDHZHA8W.com.mb.brewjournal"],
+        "components": [
+          { "/": "/r", "comment": "Shared brews: /r#1.<brew>" }
+        ]
+      }
+    ]
+  }
+}

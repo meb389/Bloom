@@ -20,9 +20,26 @@ Write new App Store copy that highlights what's in the next update. The current 
 - [ ] **Marketing site:** add a line about bag tracking to the beans section of `site/index.html`, then redeploy (see `site/README.md`)
 - [ ] Update `AppStoreAssets/listing.md` with the final copy
 
-### Tomorrow (2026-12-04): build on the shareable card design
+### Today (2026-12-04): share brews as links (built, on branch `brew-sharing`)
 
-The current design is saved in `design/share-cards.html` (open it in a browser). See "Shareable brew cards" below for the decisions so far.
+A Share button on the brew screen sends a link (`https://www.brewjournalapp.com/r#1.…`). Opening it in Brew Journal shows a preview with "Brew this" and "Add beans to library". Without the app, a page on the site shows the brew and an App Store button. See "Share recipes and brews with others" below for what's in it.
+
+- [x] Link format with a version number (`Bloom/Models/SharedBrew.swift`). Private notes and photos are left out. Grind settings are shown as a note, never copied.
+- [x] Share button on the brew screen (system share sheet, link only)
+- [x] Preview screen (`Bloom/Views/SharedBrewView.swift`). It spots beans already in the library (same name and roaster) and asks before adding new ones. An "Update Brew Journal" message appears for links from newer versions.
+- [x] "Brew this" opens Log a Brew with the method, dose, water, schedule and time filled in. Rating, flavor and notes are left for your own tasting.
+- [x] Associated Domains entitlement (`Bloom.entitlements`, `applinks:www.brewjournalapp.com`), plus a `brewjournal://` URL scheme for testing
+- [x] Site: `site/r.html` (the shared brew page) and `site/.well-known/apple-app-site-association`
+- [x] Tested in the simulator using `brewjournal://` links, and the web page in a browser
+- [ ] **Deploy the site** with the new steps in `site/README.md` (`r.html` goes up as `/r`, and the association file as JSON). Then check `https://www.brewjournalapp.com/.well-known/apple-app-site-association` loads.
+- [ ] **Try a real Universal Link on a phone:** install a build, send yourself a link in Messages, tap it. (The simulator can't check this until the site is deployed, and Apple's CDN can take a while to pick up the association file.)
+- [ ] When archiving, let Xcode add the Associated Domains capability to the App ID (automatic signing should do it)
+- [ ] Decide whether this ships in the next update with bag tracking, and if so add it to the What's New text
+- [ ] Later: QR code (fits the share cards), `.brewjournal` files for AirDrop, and sharing saved recipes once those exist
+
+### Back burner: build on the shareable card design
+
+Put on hold 2026-12-04 in favor of "Share recipes and brews with others". The current design is saved in `design/share-cards.html` (open it in a browser). See "Shareable brew cards" below for the decisions so far.
 
 - [ ] Review the saved design and settle the open questions: keep the cup photo on the brew or not, which fields the toggles cover, and the no-photo plain card
 - [ ] Mock the plain cream card (no photo) to match the photo cards
@@ -276,7 +293,7 @@ Requested 2026-12-03. Design direction settled 2026-12-03 (from mockups, saved i
 
 Let people send a recipe or brew to a friend, who can open it in Brew Journal and brew it themselves.
 
-Requested 2026-12-03. Open questions to settle before building:
+Requested 2026-12-03. **Brew sharing built 2026-12-04** (see "Up next"). Recipe sharing waits for "Saved recipes". Original notes:
 
 - **What can be shared:**
   - a **brew**: the bean details (name, roaster, origin, process, roast), the recipe and the pour schedule, rating and flavor notes. No private notes or photos unless chosen.
