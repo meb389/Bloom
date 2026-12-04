@@ -20,6 +20,15 @@ Write new App Store copy that highlights what's in the next update. The current 
 - [ ] **Marketing site:** add a line about bag tracking to the beans section of `site/index.html`, then redeploy (see `site/README.md`)
 - [ ] Update `AppStoreAssets/listing.md` with the final copy
 
+### Tomorrow (2026-12-04): build on the shareable card design
+
+The current design is saved in `design/share-cards.html` (open it in a browser). See "Shareable brew cards" below for the decisions so far.
+
+- [ ] Review the saved design and settle the open questions: keep the cup photo on the brew or not, which fields the toggles cover, and the no-photo plain card
+- [ ] Mock the plain cream card (no photo) to match the photo cards
+- [ ] Lay out both cards at full size (1080 × 1080 and 1080 × 1920) with real fonts, so they can be built in SwiftUI
+- [ ] Decide whether a "Get this recipe" QR code goes on the card (ties into "Share recipes and brews with others")
+
 ### Ship the next update
 
 Everything below is merged to `main` (pushed 2026-12-03) but not yet on the App Store.
@@ -243,15 +252,48 @@ Requested 2026-12-03. Open questions to settle before building:
 
 ## Shareable brew cards
 
-A good-looking image of a brew or bean to share on Instagram or in Messages.
+A good-looking image of a brew to share on Instagram or in Messages, built around a photo of the user's own cup.
+
+Requested 2026-12-03. Design direction settled 2026-12-03 (from mockups, saved in `design/share-cards.html`):
+
+- **Square post (1080 × 1080):** a full-bleed photo of the cup. On top of it:
+  - a small pill at the top with the rating and method ("★ 4.7 · Pour over")
+  - a translucent forest-green band at the bottom with the bean name, roaster, tasting-note chips, a short recipe line (dose, ratio, temperature) and the "Brew Journal" mark
+- **Story (1080 × 1920):** the photo (cup or beans) fills about the top three quarters, with the brand mark and rating at the top and tasting-note chips at its bottom edge. Below it, a cream panel with the bean name, roaster, origin, process, the full recipe line and the website.
+- **Share screen:**
+  - pick Square or Story
+  - choose the photo: take a photo of your cup (camera), choose from Photos, use the bag photo, or no photo (a plain card in the cream style)
+  - toggles for what to show, e.g. the recipe and private notes (off by default)
+  - then the system share sheet
+- **No photo:** fall back to the plain cream card (bean, rating, flavor pentagon, recipe, notes), so sharing never depends on a photo.
+- **Where to start a share:** a Share button on the brew screen, and on the save celebration right after logging a brew (when people are most likely to share a great cup).
+- **Saving the photo (to decide):** keep the cup photo on the brew so it can be reused, or use it only for the share image.
+- **Readability:** text sits on solid translucent bands, not straight on the photo, so it stays readable on any picture.
+- **How:** SwiftUI's `ImageRenderer` for the image, `PhotosPicker` and the camera for photos, `ShareLink` to share. Made on the device, nothing uploaded.
+- **Branding:** a small "Brew Journal" mark and the website on every card, as free word-of-mouth.
+
+## Share recipes and brews with others
+
+Let people send a recipe or brew to a friend, who can open it in Brew Journal and brew it themselves.
 
 Requested 2026-12-03. Open questions to settle before building:
 
-- **What's on it:** bean name and roaster, method and recipe (dose, water, ratio, temperature, time), rating, flavor notes, and optionally the bean photo. Styled in the app's cream and green theme.
-- **Sizes:** a square post and a 9:16 story.
-- **Branding:** a small "Brew Journal" mark and the website, as free word-of-mouth.
-- **How:** SwiftUI's `ImageRenderer` and `ShareLink`. No accounts or uploads. The image is made on the device.
-- **What not to include:** the user's private notes, unless they choose to.
+- **What can be shared:**
+  - a **brew**: the bean details (name, roaster, origin, process, roast), the recipe and the pour schedule, rating and flavor notes. No private notes or photos unless chosen.
+  - a **recipe** (see "Saved recipes"): method, dose, water, temperature, grind, time and pour schedule, without a bean
+- **How it travels, with no server or accounts:**
+  - **Link (recommended):** `https://www.brewjournalapp.com/r#…` with the recipe packed into the part after `#`. That part is never sent to the web server, so the website sees nothing. If the app is installed, the link opens it (a Universal Link) and offers "Save recipe" or "Brew this". If not, a small page on the site shows the recipe and an App Store button, so every shared recipe also advertises the app.
+  - **QR code:** the same link as a QR code, which could also sit on the share card image
+  - **File (later):** a `.brewjournal` file for AirDrop
+- **Receiving:** show a preview first ("Ana shared a pour over recipe"), then: save as a recipe, add the bean to your library, or start Log a Brew with it filled in. Never add anything without asking.
+- **Grinder settings:** grind settings don't carry between grinders, so show them as a note ("24 clicks on a Comandante C40") instead of copying them blindly.
+- **Setup needed:**
+  - Associated Domains in the app (`applinks:www.brewjournalapp.com`)
+  - an `apple-app-site-association` file on the S3 site
+  - a static `r/index.html` page that reads the recipe from the link in the browser
+- **Versioning:** include a format version in the link, so older app versions can say "Update Brew Journal to open this" instead of failing.
+- **Privacy:** what's shared is exactly what's in the link. Nothing is uploaded or stored anywhere.
+- **Fits with:** shareable brew cards (a "Get this recipe" QR code on the card), saved recipes, and partner beans (roasters could publish recommended recipes as links).
 
 ## Saved recipes
 
