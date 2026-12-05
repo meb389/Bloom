@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		B10000000000000000000F01 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = B10000000000000000000F02 /* FirebaseAnalytics */; };
+		B10000000000000000000F01 /* FirebaseAnalyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = B10000000000000000000F02 /* FirebaseAnalyticsCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -27,7 +27,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B10000000000000000000F01 /* FirebaseAnalytics in Frameworks */,
+				B10000000000000000000F01 /* FirebaseAnalyticsCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -70,7 +70,7 @@
 			);
 			name = Bloom;
 			packageProductDependencies = (
-				B10000000000000000000F02 /* FirebaseAnalytics */,
+				B10000000000000000000F02 /* FirebaseAnalyticsCore */,
 			);
 			productName = Bloom;
 			productReference = B10000000000000000000001 /* Bloom.app */;
@@ -337,10 +337,10 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		B10000000000000000000F02 /* FirebaseAnalytics */ = {
+		B10000000000000000000F02 /* FirebaseAnalyticsCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = B10000000000000000000F03 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseAnalytics;
+			productName = FirebaseAnalyticsCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
