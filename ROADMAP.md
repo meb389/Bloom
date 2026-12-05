@@ -63,6 +63,61 @@ Everything below is merged to `main` (pushed 2026-12-03) but not yet on the App 
 - [ ] **Check the rating prompt** opens the App Store review page
 - [ ] Archive, upload, then in App Store Connect create the new version, pick the build, add the What's New text, and **Submit for Review** (uploading alone doesn't submit it)
 
+### Short term: look up roasters and beans with the Loffee Labs API
+
+Requested 2026-12-05. Use the Loffee Labs coffee database so people can find their coffee instead of typing it in, and browse coffees they might like.
+
+**What Loffee Labs offers** (read from loffeelabs.com/developers on 2026-12-05)
+- **Bean Base API v2** at `https://api.loffeelabs.com/api/v2`, with an `Authorization: Bearer <key>` header. Keys come from the Developer Dashboard.
+- `GET /beans` searches and lists beans: `search=` for full text, plus filters for roaster, origin, region, producer, variety, process, roast type (Filter / Espresso / Omni), roast degree, tasting tag, price and elevation, and `exclude_` to filter something out. Paged with `page` and `limit`.
+- `GET /roasters`, `/origins`, `/varieties` and `/processes` are free, need no key, and are handy for filter pickers.
+- A bean record maps onto ours: `roast-name` → name, `roaster`, `origin`, `region`, `producer`, `variety` → varietal, `process`, `degree` → roast level, `min-elev`/`max-elev` → altitude, `tasting` → tasting notes, `image` → photo. Extras: `id`, `link` (probably the roaster's page), price and grams, `soldout`/`available`.
+- **Tiers:**
+  - **Free:** latest 1,000 beans, 2,000 beans a day, 1 request every 3 seconds, and no images or tasting tags.
+  - **Developer** (Patreon membership): all ~25,000 active beans, 2 requests a second, images included, and `/beans/sync` to download changes since a date.
+  - **Commercial:** negotiated.
+- **Terms:**
+  - Free and Developer are meant for personal, indie and non-commercial projects.
+  - Wider commercial use needs a Commercial agreement.
+  - Attribution is required.
+  - The site's content, graphics included, can't be reused without written permission.
+  - Raw data can't be redistributed as a standalone database.
+  - Access can change without notice.
+  - The data is scraped from roasters' public sites.
+
+**Before building**
+- [ ] **Talk to Loffee Labs** (keith@loffeelabs.com, from their terms): does Brew Journal (a free app with a tip jar) count as indie or commercial use? What does it cost? Can the app show and save bean photos? Can we cache results? What attribution do they want in the app?
+- [ ] **Don't call the API straight from the app with one shared key.** Every user would share its rate limit (1 request every 3 seconds on Free, 2 a second on Developer), and the key would ship inside the app. Options:
+  - A small proxy on the existing AWS setup that holds the key and caches results.
+  - A server job that uses `/beans/sync` to keep a copy, with the app searching that copy. Check with Loffee Labs that this doesn't count as redistributing.
+- [ ] **API key:** the repo is public, so the key goes in the proxy's settings or a git-ignored file, never in git
+- [ ] **Privacy:** searches and filters go to our proxy and on to Loffee Labs. That changes "nothing leaves your phone", so check the App Store privacy label, the privacy policy and the "Private by design" listing copy. Send the search text only: no IDs, no journal data.
+- [ ] **Offline:** the app works fully offline today. Searching needs a connection, so manual entry must always stay one tap away.
+- [ ] **Data quality:** the data is scraped, so the review step before saving matters. Show the attribution and a "From Loffee Labs Bean Base" label on imported beans.
+
+**Add beans: search first**
+- [ ] "Add beans" opens a search screen (by coffee name or roaster) instead of the blank form
+- [ ] Results show name, roaster, origin and process. Tapping one shows the details with an "Add to library" button.
+- [ ] Adding pulls in every field the app supports (roaster, origin, region, producer, varietal, process, roast level, altitude, tasting notes, photo), then opens the normal bean form to review and add bag size and roast date before saving
+- [ ] No result, no connection, or "Enter it myself": fall back to today's entry flow, carrying over whatever was typed as the coffee name
+- [ ] Keep the Loffee Labs bean `id` on beans added this way, so the same coffee can be matched later and duplicates skipped
+
+**New screen: discover coffees**
+- [ ] A new screen for browsing the database by filters the API supports: origin, process, roast degree, filter or espresso roast, roaster, roaster region, tasting tags, price and elevation. Option to hide sold-out coffees. Decide where it lives: a section on Beans, its own tab, or tied into Palate's ideal cup.
+- [ ] **Filters start from the user's taste:** once Palate has enough rated brews to know their preferences, open the screen with filters already set from them. Show a short "Based on your Palate" note, and let people change or clear any filter.
+  - Favorite flavor notes and ideal cup (e.g. bright acidity, plenty of sweetness) → tasting tags (e.g. Floral, Berries, Chocolate)
+  - Origins, processes and roast levels of their best-rated beans → origin, process and roast degree
+  - Methods they brew most → roast type (espresso methods → Espresso or Omni, others → Filter or Omni)
+  - Things they tend to avoid → `exclude_` filters (e.g. exclude a process they rate low)
+  - Not enough ratings yet: open with no filters set, and a hint to rate a few brews so suggestions can be personalized
+  - Matching Palate's words to Loffee Labs' tasting tags needs a small mapping table. Build it once the API's tag list is confirmed.
+  - Ties into "Preferences across every bean and brew variable" and "Recommendations on Palate" below, which work out these preferences
+- [ ] Results list, with a detail view for each coffee
+- [ ] **Wishlist:** add a coffee to a wishlist from the results or detail view. New SwiftData model, so plan the migration and test upgrading from the App Store version.
+- [ ] From the wishlist: "Add to library" when you buy the bag, and remove when no longer wanted
+- [ ] Optional: a "Buy from roaster" link using the bean's `link` field (physical goods are fine outside In-App Purchase)
+- [ ] Overlaps with "Featured beans from partners" and "Recommendations on Palate" below: settle how they fit together
+
 ### Open items
 - [ ] Bag tracking: let people correct grams left by hand
 - [ ] Optional: turn off the old GitHub Pages site and remove `docs/`
