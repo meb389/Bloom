@@ -8,6 +8,3 @@ xcuserdata/
 
 # macOS
 .DS_Store
-
-# Firebase config (has the project API key; kept out of the public repo)
-GoogleService-Info.plist
