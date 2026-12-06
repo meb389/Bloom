@@ -13,7 +13,7 @@ Plain static HTML/CSS/JS, no build step. Colors match `Bloom/Theme/Theme.swift`.
 
 ## Shared brew links
 
-The app's Share button makes links like `https://www.brewjournalapp.com/r#2.<brew>`. The brew is compressed into the part after `#`, which browsers never send to the server, so the site never sees it.
+The app's Share button makes links like `https://www.brewjournalapp.com/r#2.<brew>`. The brew is compressed into the part after `#`, which browsers never send to the server, so the site never sees it. Shared recipes use the same page with version 3 links (`/r#3.<recipe>`).
 
 - **Links must stay under 334 characters.** Longer ones get split by Messages (and Apple's link detector generally): a preview of `/r`, then the rest as plain text. The app keeps links to 320 or less by dropping the least important details first.
 

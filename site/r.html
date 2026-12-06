@@ -124,7 +124,8 @@
 (function () {
   "use strict";
   // 2: base64url of raw-DEFLATE-compressed JSON array (see "Compact wire format" in SharedBrew.swift).
-  var FORMAT_VERSION = 2;
+  // 3: the same array plus a recipe name at index 13; used for shared recipes.
+  var FORMAT_VERSION = 2, RECIPE_FORMAT_VERSION = 3;
 
   // Stage names and fields per brew style, matching BrewStyle.swift.
   var STYLES = {
@@ -187,7 +188,7 @@
     var stages = Array.isArray(a[9]) ? a[9].map(step) : [];
     return {
       b: bean, m: a[2], g: a[3], gs: a[4], d: a[5], w: a[6], t: a[7], s: a[8],
-      sb: stages[0] || null, sp: stages.slice(1), r: a[10], f: a[11], fn: a[12]
+      sb: stages[0] || null, sp: stages.slice(1), r: a[10], f: a[11], fn: a[12], rn: a[13]
     };
   }
 
@@ -202,14 +203,17 @@
     var dot = h.indexOf(".");
     if (dot < 0) return { error: "unreadable" };
     var version = parseInt(h.slice(0, dot), 10);
-    if (version > FORMAT_VERSION) return { error: "newer" };
-    if (version !== FORMAT_VERSION || typeof DecompressionStream === "undefined") return { error: "unreadable" };
+    if (version > RECIPE_FORMAT_VERSION) return { error: "newer" };
+    if ((version !== FORMAT_VERSION && version !== RECIPE_FORMAT_VERSION) || typeof DecompressionStream === "undefined") {
+      return { error: "unreadable" };
+    }
     try {
       var b64 = h.slice(dot + 1).replace(/-/g, "+").replace(/_/g, "/");
       while (b64.length % 4) b64 += "=";
       var bytes = Uint8Array.from(atob(b64), function (c) { return c.charCodeAt(0); });
       var data = fromWire(JSON.parse(new TextDecoder().decode(await inflate(bytes))));
       if (!data) return { error: "unreadable" };
+      data.isRecipe = version === RECIPE_FORMAT_VERSION;
       return { brew: data, payload: h };
     } catch (e) {
       return { error: "unreadable" };
@@ -244,9 +248,17 @@
     var style = STYLES[styleFor(method)];
 
     var beanName = bean && (str(bean.n) || str(bean.o) || (str(bean.r) ? str(bean.r) + " beans" : null));
-    el("kind").textContent = method ? "A shared " + method : "A shared brew";
-    el("title").textContent = beanName || method || "A shared brew";
-    document.title = (beanName || method || "A shared brew") + " · Brew Journal";
+    if (b.isRecipe) {
+      var recipeName = str(b.rn) || (method ? method + " recipe" : "A shared recipe");
+      el("kind").textContent = method ? "A shared " + method + " recipe" : "A shared recipe";
+      el("title").textContent = recipeName;
+      document.title = recipeName + " · Brew Journal";
+      el("open-app").textContent = "Already have the app? Open this recipe";
+    } else {
+      el("kind").textContent = method ? "A shared " + method : "A shared brew";
+      el("title").textContent = beanName || method || "A shared brew";
+      document.title = (beanName || method || "A shared brew") + " · Brew Journal";
+    }
 
     if (bean) {
       var sub = [str(bean.r), str(bean.o), str(bean.p)].filter(function (x) { return x && x !== beanName; });
@@ -323,7 +335,7 @@
     if (r.brew) return render(r);
     if (r.error === "newer") {
       el("problem-title").textContent = "Update Brew Journal to open this";
-      el("problem-text").textContent = "This brew was shared from a newer version of the app.";
+      el("problem-text").textContent = "This was shared from a newer version of the app.";
     }
     el("problem").hidden = false;
   }

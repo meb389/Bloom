@@ -7,8 +7,8 @@ struct IncomingShare: Identifiable {
     let result: Result<SharedBrew, SharedBrew.LinkError>
 }
 
-/// Preview of a brew someone shared. Nothing is added to the journal or library
-/// until the user picks "Brew this" or "Add beans to library".
+/// Preview of a brew or recipe someone shared. Nothing is added to the journal or library
+/// until the user picks "Brew this", "Add beans to library" or "Save to my recipes".
 struct SharedBrewView: View {
     let incoming: IncomingShare
 
@@ -23,12 +23,17 @@ struct SharedBrewView: View {
                 }
             }
             .bloomScreen()
-            .navigationTitle("Shared brew")
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { SheetBarButton(title: "Close") { dismiss() } }
             }
         }
+    }
+
+    private var title: String {
+        if case .success(let shared) = incoming.result, shared.isRecipe { return "Shared recipe" }
+        return "Shared brew"
     }
 }
 
@@ -44,6 +49,13 @@ private struct SharedBrewContent: View {
     /// Set to open Log a Brew. An item (not a flag) so the sheet always sees the chosen bean.
     @State private var brewRequest: BrewRequest?
     @State private var brewCountBeforeForm = 0
+    @State private var savedCopy: Recipe?
+    /// The recipe saved from this link, unless it has since been deleted.
+    private var savedRecipe: Recipe? {
+        guard let savedCopy, !savedCopy.isDeleted, savedCopy.modelContext != nil else { return nil }
+        return savedCopy
+    }
+    @State private var namingRecipe = false
 
     private var libraryBean: Bean? { addedBean ?? shared.matchingBean(in: beans) }
     private var hasBean: Bool { shared.b != nil }
@@ -121,10 +133,40 @@ private struct SharedBrewContent: View {
                 }
 
                 VStack(spacing: 12) {
-                    Button(action: startBrew) {
-                        Label("Brew this", systemImage: "cup.and.saucer")
+                    if shared.isRecipe {
+                        if let savedRecipe {
+                            savedRecipeLink(savedRecipe)
+                        } else {
+                            Button(action: saveRecipe) {
+                                Label("Save to my recipes", systemImage: "book.closed")
+                            }
+                            .buttonStyle(PrimaryButtonStyle())
+                        }
+                        Button(action: startBrew) {
+                            Label("Brew with this recipe", systemImage: "cup.and.saucer")
+                                .font(.headline)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                        }
+                        .foregroundStyle(Theme.forest)
+                    } else {
+                        Button(action: startBrew) {
+                            Label("Brew this", systemImage: "cup.and.saucer")
+                        }
+                        .buttonStyle(PrimaryButtonStyle())
+
+                        if let savedRecipe {
+                            savedRecipeLink(savedRecipe)
+                        } else {
+                            Button { namingRecipe = true } label: {
+                                Label("Save as recipe", systemImage: "book.closed")
+                                    .font(.headline)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 12)
+                            }
+                            .foregroundStyle(Theme.forest)
+                        }
                     }
-                    .buttonStyle(PrimaryButtonStyle())
 
                     if hasBean, libraryBean == nil {
                         Button { addBean() } label: {
@@ -156,16 +198,39 @@ private struct SharedBrewContent: View {
             // Saved a brew from it: the preview has done its job.
             if brews.count > brewCountBeforeForm { close() }
         }) { request in
-            BrewFormView(brew: nil, preselectedBean: request.bean, shared: shared)
+            if let savedRecipe {
+                // Brews from the saved copy count toward it on the Recipes screen and Palate.
+                BrewFormView(brew: nil, preselectedBean: request.bean, startingRecipe: savedRecipe)
+            } else {
+                BrewFormView(brew: nil, preselectedBean: request.bean, shared: shared)
+            }
+        }
+        .sheet(isPresented: $namingRecipe) {
+            // A shared brew has no name to use, so the user names it first.
+            RecipeFormView(recipe: nil, shared: shared) { recipe in
+                withAnimation { savedCopy = recipe }
+            }
+        }
+    }
+
+    private func savedRecipeLink(_ recipe: Recipe) -> some View {
+        NavigationLink { RecipeDetailView(recipe: recipe) } label: {
+            Label("Saved to your recipes", systemImage: "checkmark.circle.fill")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Theme.moss)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
         }
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(shared.method.nonEmpty.map { "A shared \($0)" } ?? "A shared brew")
+            Text(eyebrow)
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Theme.moss)
-            if hasBean {
+            if shared.isRecipe {
+                Text(shared.recipeName).font(Theme.title(26)).foregroundStyle(Theme.forestDark)
+            } else if hasBean {
                 Text(shared.beanName).font(Theme.title(26)).foregroundStyle(Theme.forestDark)
                 if !shared.beanSubtitle.isEmpty {
                     Text(shared.beanSubtitle).font(.subheadline).foregroundStyle(Theme.bark)
@@ -181,6 +246,18 @@ private struct SharedBrewContent: View {
                 .padding(.top, 2)
             }
         }
+    }
+
+    private var eyebrow: String {
+        if shared.isRecipe { return shared.method.nonEmpty.map { "A shared \($0) recipe" } ?? "A shared recipe" }
+        return shared.method.nonEmpty.map { "A shared \($0)" } ?? "A shared brew"
+    }
+
+    private func saveRecipe() {
+        guard savedRecipe == nil else { return }
+        let recipe = shared.makeRecipe()
+        context.insert(recipe)
+        withAnimation { savedCopy = recipe }
     }
 
     private func startBrew() {
@@ -220,7 +297,7 @@ private struct SharedBrewError: View {
             case .newerVersion:
                 EmptyStateView(symbol: "arrow.down.app",
                                title: "Update Brew Journal",
-                               message: "This brew was shared from a newer version of Brew Journal. Update the app to open it.")
+                               message: "This was shared from a newer version of Brew Journal. Update the app to open it.")
                 if let url = AppConfig.appStoreID.flatMap({ URL(string: "https://apps.apple.com/app/id\($0)") }) {
                     Link("Open the App Store", destination: url)
                         .buttonStyle(PrimaryButtonStyle())

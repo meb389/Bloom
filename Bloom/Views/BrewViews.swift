@@ -57,7 +57,14 @@ struct BrewListView: View {
             .supportButton()
             .navigationDestination(for: Brew.self) { BrewDetailView(brew: $0) }
             .navigationDestination(for: Bean.self) { BeanDetailView(bean: $0) }
+            .navigationDestination(for: Recipe.self) { RecipeDetailView(recipe: $0) }
+            .navigationDestination(for: RecipeListRoute.self) { _ in RecipeListView() }
             .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    // Pushed by value, like the rows inside it; mixing in an isPresented destination breaks their links.
+                    NavigationLink(value: RecipeListRoute()) { Image(systemName: "book.closed") }
+                        .accessibilityLabel("Recipes")
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Button { showingAdd = true } label: { Image(systemName: "plus") }
                         .accessibilityLabel("Log a brew")
@@ -161,6 +168,7 @@ struct BrewDetailView: View {
     @State private var editing = false
     @State private var brewingAgain = false
     @State private var confirmDelete = false
+    @State private var savingRecipe = false
 
     var body: some View {
         ScrollView {
@@ -192,6 +200,19 @@ struct BrewDetailView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     SectionHeader(title: "Recipe")
                     RecipeSummary(brew: brew)
+                    if let recipe = brew.recipe {
+                        NavigationLink(value: recipe) {
+                            HStack(spacing: 6) {
+                                Image(systemName: "book.closed")
+                                Text("From your recipe **\(recipe.displayName)**")
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Theme.bark.opacity(0.5))
+                            }
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.moss)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
                 .card()
 
@@ -250,11 +271,13 @@ struct BrewDetailView: View {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button { editing = true } label: { Label("Edit", systemImage: "pencil") }
+                    Button { savingRecipe = true } label: { Label("Save as recipe", systemImage: "book.closed") }
                     Button(role: .destructive) { confirmDelete = true } label: { Label("Delete", systemImage: "trash") }
                 } label: { Image(systemName: "ellipsis.circle") }
             }
         }
         .sheet(isPresented: $editing) { BrewFormView(brew: brew) }
+        .sheet(isPresented: $savingRecipe) { RecipeFormView(recipe: nil, source: brew) }
         .sheet(isPresented: $brewingAgain) { BrewFormView(brew: nil, preselectedBean: brew.bean, template: brew) }
         .confirmationDialog("Delete this brew?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
@@ -276,6 +299,7 @@ struct BrewDetailView: View {
 struct BrewDraft {
     var date = Date()
     var bean: Bean?
+    var recipe: Recipe?
     var method = "", grinder = "", grindSetting = "", notes = ""
     var dose: Double?, water: Double?
     var schedule = PourSchedule()
@@ -287,7 +311,7 @@ struct BrewDraft {
     init() {}
 
     init(_ b: Brew) {
-        date = b.date; bean = b.bean; method = b.method; grinder = b.grinder
+        date = b.date; bean = b.bean; recipe = b.recipe; method = b.method; grinder = b.grinder
         grindSetting = b.grindSetting; notes = b.notes
         rating = b.stars; profile = b.profile; flavorNotes = b.flavorNotes
         copySettings(from: b)
@@ -300,6 +324,16 @@ struct BrewDraft {
         dose = shared.d; water = shared.w
         schedule = shared.schedule
         totalSeconds = shared.s
+    }
+
+    /// Starts from a saved recipe and remembers it, so the brew links back to the recipe.
+    mutating func use(_ r: Recipe) {
+        recipe = r
+        method = r.method; grinder = r.grinder; grindSetting = r.grindSetting
+        dose = r.dose; water = r.water
+        schedule = r.schedule
+        if schedule.isEmpty, let t = r.waterTemp { schedule.bloom.temp = t }
+        totalSeconds = r.brewSeconds
     }
 
     mutating func copySettings(from b: Brew) {
@@ -330,7 +364,7 @@ struct BrewDraft {
     }
 
     func apply(to b: Brew) {
-        b.date = date; b.bean = bean; b.method = method.trimmed; b.grinder = grinder.trimmed
+        b.date = date; b.bean = bean; b.recipe = recipe; b.method = method.trimmed; b.grinder = grinder.trimmed
         b.grindSetting = grindSetting.trimmed; b.notes = notes.trimmed
         b.dose = dose; b.water = water
         var cleaned = schedule
@@ -349,11 +383,14 @@ struct BrewFormView: View {
     var template: Brew? = nil
     /// A recipe from a shared link, to brew yourself.
     var shared: SharedBrew? = nil
+    /// A saved recipe to start from.
+    var startingRecipe: Recipe? = nil
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \Bean.createdAt, order: .reverse) private var beans: [Bean]
     @Query(sort: \Brew.date, order: .reverse) private var allBrews: [Brew]
+    @Query(sort: \Recipe.name) private var recipes: [Recipe]
     @State private var draft = BrewDraft()
     @State private var loaded = false
     @State private var addingBean = false
@@ -387,13 +424,17 @@ struct BrewFormView: View {
                         }
                     }
                     Button { addingBean = true } label: { Label("Add new beans", systemImage: "plus") }
-                    if brew == nil, template == nil, shared == nil, let last = lastBrewOfBean, last.method != "" || last.dose != nil {
+                    if brew == nil, template == nil, shared == nil, startingRecipe == nil, draft.recipe == nil, let last = lastBrewOfBean, last.method != "" || last.dose != nil {
                         Button {
                             withAnimation { draft.copySettings(from: last) }
                         } label: {
                             Label("Use last settings for these beans", systemImage: "arrow.clockwise")
                         }
                     }
+                }
+
+                if !recipes.isEmpty || draft.recipe != nil {
+                    recipeSection
                 }
 
                 Section("Brew") {
@@ -480,6 +521,45 @@ struct BrewFormView: View {
         .interactiveDismissDisabled(celebrating)
     }
 
+    /// New brews: picking a recipe fills in its settings. Edits: it only links the brew,
+    /// so settings already recorded aren't overwritten.
+    private var recipeSection: some View {
+        Section {
+            Menu {
+                ForEach(recipes) { recipe in
+                    Button {
+                        withAnimation {
+                            if brew == nil { draft.use(recipe) } else { draft.recipe = recipe }
+                        }
+                    } label: {
+                        Label(recipe.displayName, systemImage: draft.recipe === recipe ? "checkmark" : "book.closed")
+                    }
+                }
+                if draft.recipe != nil {
+                    Divider()
+                    Button(role: .destructive) { withAnimation { draft.recipe = nil } } label: {
+                        Label(brew == nil ? "Don't use a recipe" : "Unlink recipe", systemImage: "xmark")
+                    }
+                }
+            } label: {
+                HStack {
+                    Label(draft.recipe?.displayName ?? "Start from a recipe", systemImage: "book.closed")
+                        .foregroundStyle(draft.recipe == nil ? Theme.forest : Theme.forestDark)
+                    Spacer()
+                    Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(Theme.bark.opacity(0.6))
+                }
+            }
+        } header: {
+            Text("Recipe")
+        } footer: {
+            if draft.recipe != nil {
+                Text(brew == nil
+                     ? "Settings are filled in from the recipe. Change anything for this brew; the recipe stays as it is."
+                     : "Linking doesn't change this brew's settings.")
+            }
+        }
+    }
+
     private var celebrationDetail: String {
         [draft.bean?.displayName, draft.method.trimmed.isEmpty ? nil : draft.method.trimmed]
             .compactMap { $0 }
@@ -494,7 +574,12 @@ struct BrewFormView: View {
         } else {
             // A shared brew's beans may not be in the library, so don't guess one.
             draft.bean = preselectedBean ?? (shared == nil ? beans.first(where: { !$0.isFinished }) : nil)
-            if let template { draft.copySettings(from: template) }
+            if let startingRecipe { draft.use(startingRecipe) }
+            else if let template {
+                draft.copySettings(from: template)
+                // "Brew again" keeps the recipe the earlier brew started from.
+                draft.recipe = template.recipe
+            }
             else if let shared { draft.copySettings(from: shared) }
         }
     }

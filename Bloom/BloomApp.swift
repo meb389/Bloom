@@ -32,7 +32,7 @@ struct BloomApp: App {
                 .modifier(SampleDataSeeder())
                 #endif
         }
-        .modelContainer(for: [Bean.self, Brew.self])
+        .modelContainer(for: [Bean.self, Brew.self, Recipe.self])
     }
 }
 

@@ -1,8 +1,10 @@
 import Foundation
 
-/// A brew packed into a link, so it can be sent to a friend with no server or account.
+/// A brew or a saved recipe packed into a link, so it can be sent to a friend with no server or account.
 ///
 /// Link shape: `https://www.brewjournalapp.com/r#2.<base64url of raw-deflated JSON array>`.
+/// Recipe links use version 3 (the same array plus the recipe name), so apps from before
+/// recipes existed ask to be updated rather than showing a recipe as a brew.
 /// Everything after `#` stays in the browser or app; it is never sent to the web server.
 /// The number before the dot is the format version. A newer version than this app knows
 /// shows "Update Brew Journal to open this" instead of failing.
@@ -13,7 +15,10 @@ import Foundation
 /// The site's `r.html` page reads the same format, so keep the two in step.
 struct SharedBrew: Codable, Equatable {
     /// 1 was an uncompressed JSON object (never released). 2 is the compact, compressed array.
+    /// 3 is a version 2 array with the recipe name added; used only for recipes, so brew links
+    /// still open in older versions of the app.
     static let formatVersion = 2
+    static let recipeFormatVersion = 3
     static let webBase = "https://www.brewjournalapp.com/r"
     /// Also accepted, for testing without a deployed site: `brewjournal://r#1.…`
     static let appScheme = "brewjournal"
@@ -53,6 +58,9 @@ struct SharedBrew: Codable, Equatable {
     var r: Double?          // rating, 1.0–5.0
     var f: [Int]?           // flavor profile: acidity, sweetness, body, bitterness, aftertaste (0 = not set)
     var fn: [String]?       // tasting notes from the brew
+    var rn: String?         // recipe name; set only when a saved recipe is shared
+
+    var isRecipe: Bool { rn != nil }
 }
 
 // MARK: - From and to the app's models
@@ -83,7 +91,39 @@ extension SharedBrew {
         fn = brew.flavorNotes.isEmpty ? nil : brew.flavorNotes
     }
 
+    /// A saved recipe's settings. Its notes are never included.
+    init(_ recipe: Recipe) {
+        rn = recipe.displayName
+        m = recipe.method.nonEmpty
+        g = recipe.grinder.nonEmpty
+        gs = recipe.grindSetting.nonEmpty
+        d = recipe.dose; w = recipe.water; t = recipe.waterTemp; s = recipe.brewSeconds
+        let schedule = recipe.schedule
+        if !schedule.isEmpty {
+            sb = schedule.bloom.isEmpty ? nil : SharedStep(schedule.bloom)
+            let pulses = schedule.pulses.filter { !$0.isEmpty }
+            sp = pulses.isEmpty ? nil : pulses.map(SharedStep.init)
+        }
+    }
+
+    /// A new, not-yet-inserted recipe with the shared settings. Like a shared brew, the grind
+    /// isn't copied into the settings (it won't match another grinder); it's kept in the notes.
+    func makeRecipe() -> Recipe {
+        let recipe = Recipe()
+        recipe.name = rn ?? ""
+        recipe.method = m ?? ""
+        recipe.dose = d; recipe.water = w; recipe.waterTemp = t; recipe.brewSeconds = s
+        recipe.schedule = schedule
+        if let grindNote { recipe.notes = "Shared grind: \(grindNote)." }
+        return recipe
+    }
+
     var method: String { m ?? "" }
+
+    /// For recipe links. The sender's recipe always has a display name, but a cut-down link may not.
+    var recipeName: String {
+        rn?.nonEmpty ?? method.nonEmpty.map { "\($0) recipe" } ?? "Shared recipe"
+    }
     var style: BrewStyle { BrewStyle.forMethod(method) }
 
     var schedule: PourSchedule {
@@ -193,6 +233,7 @@ extension SharedBrew {
         b.fn = nil; steps.append(b)                                            // brew tasting notes
         b.f = nil; steps.append(b)                                             // flavor profile
         b.g = nil; steps.append(b)                                             // grinder name
+        b.rn = b.rn.map { String($0.prefix(40)) }
         // Last resort: shorten every piece of text.
         func cut(_ t: String?) -> String? { t.map { String($0.prefix(24)) } }
         b.m = cut(b.m); b.gs = cut(b.gs)
@@ -208,7 +249,8 @@ extension SharedBrew {
         guard let json = try? JSONEncoder().encode(brew.wireArray),
               let packed = try? (json as NSData).compressed(using: .zlib) as Data   // raw DEFLATE
         else { return nil }
-        return URL(string: "\(webBase)#\(formatVersion).\(packed.base64URLEncoded)")
+        let version = brew.isRecipe ? recipeFormatVersion : formatVersion
+        return URL(string: "\(webBase)#\(version).\(packed.base64URLEncoded)")
     }
 
     /// Whether this URL is meant for the shared-brew screen at all.
@@ -225,13 +267,16 @@ extension SharedBrew {
         guard let fragment = url.fragment(percentEncoded: false),
               let dot = fragment.firstIndex(of: "."),
               let version = Int(fragment[..<dot]) else { return .failure(.unreadable) }
-        if version > formatVersion { return .failure(.newerVersion) }
-        guard version == formatVersion,
+        if version > recipeFormatVersion { return .failure(.newerVersion) }
+        guard version == formatVersion || version == recipeFormatVersion,
               let packed = Data(base64URLEncoded: String(fragment[fragment.index(after: dot)...])),
               let json = try? (packed as NSData).decompressed(using: .zlib) as Data,
               let wire = try? JSONDecoder().decode(WireValue.self, from: json),
-              let brew = SharedBrew(wire: wire)
+              var brew = SharedBrew(wire: wire)
         else { return .failure(.unreadable) }
+        // Only version 3 links are recipes; ignore a name slipped into a brew link.
+        if version == formatVersion { brew.rn = nil }
+        else if brew.rn == nil { brew.rn = "" }
         return .success(brew)
     }
 }
@@ -241,11 +286,12 @@ extension SharedBrew {
 /// A JSON value. The link stores the brew as a positional array, without key names, to keep it short:
 ///
 ///     [ bean, beanTastingNotes, method, grinder, grindSetting, dose, water, temp, seconds,
-///       stages, rating, profile, tastingNotes ]
+///       stages, rating, profile, tastingNotes, recipeName ]
 ///
 /// - bean: [name, roaster, origin, region, producer, varietal, process, roast, altitude] ("" = none), or null
 /// - stages: [[seconds, temp, water, pressure, setting], …], first stage first; trailing nulls dropped
 /// - profile: [acidity, sweetness, body, bitterness, aftertaste], 0 = not set
+/// - recipeName: version 3 (recipe) links only
 /// Trailing nulls are dropped from every array.
 enum WireValue: Codable, Equatable {
     case null, number(Double), string(String), array([WireValue])
@@ -304,6 +350,7 @@ extension SharedBrew {
             .num(d), .num(w), .num(t), .num(s),
             stages.isEmpty ? .null : .array(stages),
             .num(r), f.map { .array($0.map { .number(Double($0)) }) } ?? .null, .texts(fn),
+            .text(rn),
         ])
     }
 
@@ -327,6 +374,7 @@ extension SharedBrew {
         r = wire[10].double
         f = wire[11].items?.compactMap(\.int)
         fn = wire[12].strings
+        rn = wire[13].string
     }
 }
 

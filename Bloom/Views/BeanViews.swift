@@ -74,6 +74,7 @@ struct BeanLibraryView: View {
             .searchable(text: $search, prompt: "Search roaster, origin, notes")
             .navigationDestination(for: Bean.self) { BeanDetailView(bean: $0) }
             .navigationDestination(for: Brew.self) { BrewDetailView(brew: $0) }
+            .navigationDestination(for: Recipe.self) { RecipeDetailView(recipe: $0) }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button { showingAdd = true } label: { Image(systemName: "plus") }

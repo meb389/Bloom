@@ -6,6 +6,7 @@ import Charts
 struct PalateView: View {
     @Query(sort: \Brew.date) private var brews: [Brew]
     @Query private var beans: [Bean]
+    @Query private var recipes: [Recipe]
 
 
     private var rated: [Brew] { brews.filter { $0.stars > 0 } }
@@ -23,6 +24,7 @@ struct PalateView: View {
                         idealCup
                         favoriteNotes
                         topBeans
+                        topRecipes
                         breakdown(title: "Methods", key: \.method)
                         breakdown(title: "Origins", key: { $0.bean?.origin ?? "" })
                         breakdown(title: "Processes", key: { $0.bean?.process ?? "" })
@@ -38,6 +40,7 @@ struct PalateView: View {
             .supportButton()
             .navigationDestination(for: Bean.self) { BeanDetailView(bean: $0) }
             .navigationDestination(for: Brew.self) { BrewDetailView(brew: $0) }
+            .navigationDestination(for: Recipe.self) { RecipeDetailView(recipe: $0) }
         }
     }
 
@@ -186,6 +189,35 @@ struct PalateView: View {
                                 if !item.bean.subtitle.isEmpty {
                                     Text(item.bean.subtitle).font(.caption).foregroundStyle(Theme.bark).lineLimit(1)
                                 }
+                            }
+                            Spacer()
+                            StarsDisplay(rating: item.avg)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .card()
+        }
+    }
+
+    /// Recipes ranked by the average rating of the brews made with them.
+    @ViewBuilder
+    private var topRecipes: some View {
+        let ranked = recipes.compactMap { r in r.averageRating.map { (recipe: r, avg: $0) } }
+            .sorted { ($0.avg, $0.recipe.ratedBrews.count) > ($1.avg, $1.recipe.ratedBrews.count) }
+            .prefix(3)
+        if !ranked.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionHeader(title: "Top recipes")
+                ForEach(Array(ranked.enumerated()), id: \.element.recipe.id) { index, item in
+                    NavigationLink(value: item.recipe) {
+                        HStack(spacing: 12) {
+                            Text("\(index + 1)").font(Theme.title(20)).foregroundStyle(Theme.moss).frame(width: 20)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.recipe.displayName).font(.headline).foregroundStyle(Theme.forestDark)
+                                Text([item.recipe.method.nonEmpty, "\(item.recipe.ratedBrews.count) rated brew\(item.recipe.ratedBrews.count == 1 ? "" : "s")"].compactMap { $0 }.joined(separator: " · "))
+                                    .font(.caption).foregroundStyle(Theme.bark).lineLimit(1)
                             }
                             Spacer()
                             StarsDisplay(rating: item.avg)

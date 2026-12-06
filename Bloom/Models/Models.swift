@@ -155,6 +155,8 @@ final class Brew {
     var notes: String = ""
 
     var bean: Bean?
+    /// The saved recipe this brew started from, if any. Settings may have been changed after picking it.
+    var recipe: Recipe?
 
     /// JSON-encoded `PourSchedule` (bloom + pulses).
     var pourScheduleData: Data?
@@ -216,6 +218,77 @@ final class Brew {
         b.pourScheduleData = pourScheduleData
         return b
     }
+}
+
+// MARK: - Saved recipe
+
+/// A named set of brew settings, reusable with any beans (e.g. "My 1:2 espresso", "4:6 method").
+@Model
+final class Recipe {
+    var name: String = ""
+    var method: String = ""
+    var grinder: String = ""
+    var grindSetting: String = ""
+    var dose: Double?
+    var water: Double?
+    var waterTemp: Double?
+    var brewSeconds: Int?
+    /// JSON-encoded `PourSchedule`, same as `Brew`.
+    var pourScheduleData: Data?
+    var notes: String = ""
+    var createdAt: Date = Date()
+
+    /// Brews that started from this recipe. Deleting the recipe keeps the brews.
+    @Relationship(deleteRule: .nullify, inverse: \Brew.recipe)
+    var brews: [Brew] = []
+
+    init() {}
+
+    var displayName: String {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        if !trimmed.isEmpty { return trimmed }
+        return method.isEmpty ? "Untitled recipe" : "\(method) recipe"
+    }
+
+    var ratio: Double? {
+        guard let dose, let water, dose > 0 else { return nil }
+        return water / dose
+    }
+
+    var ratioText: String? { ratio.map { "1:\(String(format: "%.1f", $0))" } }
+
+    var style: BrewStyle { BrewStyle.forMethod(method) }
+
+    var brewTimeText: String? {
+        guard let s = brewSeconds, s > 0 else { return nil }
+        return style.totalEntry.display(s)
+    }
+
+    var schedule: PourSchedule {
+        get { pourScheduleData.flatMap { try? JSONDecoder().decode(PourSchedule.self, from: $0) } ?? PourSchedule() }
+        set { pourScheduleData = newValue.isEmpty ? nil : try? JSONEncoder().encode(newValue) }
+    }
+
+    /// e.g. "Pour Over · 15 g · 1:16.7 · 3:15"
+    var summary: String {
+        var parts: [String] = []
+        if !method.isEmpty { parts.append(method) }
+        if let dose { parts.append("\(dose.clean) g") }
+        if let r = ratioText { parts.append(r) }
+        if let t = brewTimeText { parts.append(t) }
+        else if let sched = style.summary(schedule) { parts.append(sched) }
+        return parts.isEmpty ? "No settings yet" : parts.joined(separator: " · ")
+    }
+
+    var ratedBrews: [Brew] { brews.filter { $0.stars > 0 } }
+
+    var averageRating: Double? {
+        let rated = ratedBrews
+        guard !rated.isEmpty else { return nil }
+        return rated.map(\.stars).reduce(0, +) / Double(rated.count)
+    }
+
+    var lastUsed: Date? { brews.map(\.date).max() }
 }
 
 // MARK: - Pour schedule
