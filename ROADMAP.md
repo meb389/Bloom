@@ -123,6 +123,43 @@ Requested 2026-12-05. Use the Loffee Labs coffee database so people can find the
 - [ ] Optional: turn off the old GitHub Pages site and remove `docs/`
 - [ ] When creating Firebase, Google Ads, AdMob and Meta accounts, use `support@brewjournalapp.com`
 
+## Privacy impact at a glance
+
+Sorted 2026-12-05 against today's promises:
+- **Privacy policy:** "Brew Journal doesn't collect your data… no analytics, ads or tracking", and nothing is "sent to us or to anyone else".
+- **App Store privacy label:** "Data Not Collected".
+- **Listing:** "Private by design… Your journal is stored on your iPhone."
+
+**Big changes: privacy label, privacy policy, `PrivacyInfo.xcprivacy` and listing copy** (see "Update store listing and privacy policy after Firebase and Meta")
+- **Usage analytics (Firebase):** usage data and identifiers go to Google
+- **Install tracking with Firebase:** linked to Google Ads, and the advertising ID if collected (needs the ATT prompt)
+- **Ads with AdMob:** identifiers and ad data, some "used to track you". Needs the ATT prompt, the EU/UK consent form, and removing "no ads" and "no tracking" everywhere.
+- **Meta SDK:** install and event data to Meta, with tracking tied to the ATT prompt
+- **Loffee Labs bean search and discover:** search text and filters (including ones set from Palate) leave the phone for our proxy and Loffee Labs.
+  - The label may still be "Data Not Collected" if nothing is stored or linked to a person. Confirm when building.
+  - The policy and "Private by design" copy need a line about searches either way.
+
+**Wording only: privacy policy and listing copy, the label stays "Data Not Collected"**
+- **iCloud sync and backup:** the journal syncs to the user's own iCloud. Update "stored on your iPhone" in the policy and the listing.
+- **Brew sharing (already shipped):** the policy says nothing is "sent to us or to anyone else". Add a line saying that when people choose to share a brew, the details travel inside the link, aren't uploaded anywhere, and leave out notes and photos. Recipe sharing, QR codes and `.brewjournal` files fall under the same line.
+- **Featured beans from partners:** the app downloads a feed from our site and sends no user data. Add a line to the policy. "Partner" or "Sponsored" labels are an advertising-disclosure rule, not a privacy one.
+- **Shareable brew cards:** the policy and the camera permission text say the camera is for coffee bags only. Widen both to cover photos of your cup.
+
+**No privacy changes: everything stays on the phone**
+- My gear
+- Recommendations on Palate
+- Preferences across every variable
+- Recommended brew methods, and changing methods as a bean ages
+- Bag tracking (correcting grams, freshness labels, local reorder reminders)
+- How a bag changes with age
+- Brew timer Live Activity
+- Scan the bag (on-device Vision)
+- Dial-in helper and dial-in history
+- Saved recipes
+- Siri and Shortcuts
+- Year in review
+- Exporting the journal (the user shares the file themselves)
+
 ## Ideas and planned features
 
 Saved for later. Not started unless marked.
