@@ -122,6 +122,7 @@ Requested 2026-12-05. Use the Loffee Labs coffee database so people can find the
 - [ ] Bag tracking: let people correct grams left by hand
 - [ ] Optional: turn off the old GitHub Pages site and remove `docs/`
 - [ ] When creating Firebase, Google Ads, AdMob and Meta accounts, use `support@brewjournalapp.com`
+- [ ] **Set up AppTweak tracking for Brew Journal:** add the app, track its keyword rankings (start with the ones in `AppStoreAssets/listing.md`) and add similar coffee journal apps as competitors
 
 ## Privacy impact at a glance
 

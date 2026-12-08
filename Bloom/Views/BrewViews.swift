@@ -574,7 +574,7 @@ struct BrewFormView: View {
                         } label: {
                             VStack(alignment: .leading, spacing: 3) {
                                 Label("Try your dial-in change", systemImage: "dial.medium")
-                                Text("\(tip.instruction), from your last brew (\(last.stars > 0 ? last.stars.starText : "unrated")).")
+                                Text("\(tip.instruction), from your last \(last.method.trimmed) brew (\(last.stars > 0 ? last.stars.starText : "unrated")).")
                                     .font(.subheadline)
                                     .foregroundStyle(Theme.bark)
                             }
@@ -677,12 +677,15 @@ struct BrewFormView: View {
         return last
     }
 
-    /// The dial-in change saved on the last brew of these beans, offered on a fresh brew
-    /// until a different method is chosen (the advice is for that method).
+    /// Once a method is chosen: the dial-in change saved on the last brew of these beans
+    /// with that method, offered on a fresh brew (the advice is for that method).
     private var lastDialIn: (brew: Brew, tip: DialInChange)? {
-        guard startingBlank, let last = lastBrewOfBean, let tip = last.savedDialInTip else { return nil }
         let method = draft.method.trimmed
-        guard method.isEmpty || method.caseInsensitiveCompare(last.method.trimmed) == .orderedSame else { return nil }
+        guard startingBlank, !method.isEmpty, let bean = draft.bean else { return nil }
+        let last = bean.brews
+            .filter { $0 !== brew && $0.method.trimmed.caseInsensitiveCompare(method) == .orderedSame }
+            .max { $0.date < $1.date }
+        guard let last, let tip = last.savedDialInTip else { return nil }
         return (last, tip)
     }
 
