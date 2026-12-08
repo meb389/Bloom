@@ -158,6 +158,12 @@ final class Brew {
     /// The saved recipe this brew started from, if any. Settings may have been changed after picking it.
     var recipe: Recipe?
 
+    /// Dial-in helper: the change suggested for the next brew after this one (`DialInChange.raw`), "" = none.
+    var dialInTip: String = ""
+    /// The dial-in change this brew was made with, and the rating of the brew it set out to improve.
+    var dialInApplied: String = ""
+    var dialInFromRating: Double = 0
+
     /// JSON-encoded `PourSchedule` (bloom + pulses).
     var pourScheduleData: Data?
 

@@ -142,14 +142,17 @@ struct SaveCelebration: View {
 
 extension SaveCelebration {
     /// After logging a new brew. The headline follows the rating.
-    static func brew(stars: Double, detail: String, onFinish: @escaping () -> Void) -> SaveCelebration {
-        let (headline, subline): (String, String) = switch stars {
+    /// With `offersDialIn`, the subline says the dial-in helper comes next.
+    static func brew(stars: Double, detail: String, offersDialIn: Bool = false,
+                     onFinish: @escaping () -> Void) -> SaveCelebration {
+        var (headline, subline): (String, String) = switch stars {
         case 4.5...: ("What a cup!", "One for the books.")
         case 3.5..<4.5: ("Nicely brewed", "Your palate thanks you.")
         case 2..<3.5: ("Logged and noted", "Every cup teaches you something.")
         case 0.1..<2: ("Noted for next time", "The next one will be better.")
         default: ("Brew logged", "Saved to your journal.")
         }
+        if offersDialIn { subline = "Let's work out what to change next time." }
         return SaveCelebration(hero: .cup, headline: headline, detail: detail, subline: subline,
                                stars: stars, onFinish: onFinish)
     }

@@ -184,6 +184,47 @@ struct BeanDetailView: View {
     @State private var confirmDelete = false
 
     private var sortedBrews: [Brew] { bean.brews.sorted { $0.date > $1.date } }
+    @Query private var allBrews: [Brew]
+    @State private var trying: MethodSuggestion?
+
+    private var suggestions: [MethodSuggestion] { MethodSuggestions.forBean(bean, allBrews: allBrews) }
+
+    /// Methods to try with these beans, each with starting settings and why.
+    private var tryItAs: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            SectionHeader(title: "Try it as…")
+            ForEach(Array(suggestions.enumerated()), id: \.element.id) { i, s in
+                if i > 0 { Divider().overlay(Theme.creamDeep) }
+                Button { trying = s } label: {
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: s.isNew ? "sparkles" : "cup.and.saucer")
+                            .foregroundStyle(Theme.moss)
+                            .frame(width: 22)
+                            .padding(.top, 2)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(s.method).font(.headline).foregroundStyle(Theme.forestDark)
+                            if !s.summary.isEmpty {
+                                Text(s.summary).font(.subheadline).foregroundStyle(Theme.moss)
+                            }
+                            Text(s.reason).font(.subheadline).foregroundStyle(Theme.bark)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Theme.bark.opacity(0.5))
+                            .padding(.top, 4)
+                    }
+                    .padding(.vertical, 10)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+        .sheet(item: $trying) { s in
+            BrewFormView(brew: nil, preselectedBean: bean, suggestion: s)
+        }
+    }
 
     var body: some View {
         ScrollView {
@@ -237,6 +278,8 @@ struct BeanDetailView: View {
                 }
 
                 if let best = bean.bestBrew { bestRecipe(best) }
+
+                if !bean.isFinished, !suggestions.isEmpty { tryItAs }
 
                 Button { logging = true } label: {
                     Label("Log a brew", systemImage: "plus")
