@@ -4,39 +4,41 @@ The app is live on the App Store (since 2026-12-03): https://apps.apple.com/us/a
 
 ## Up next
 
-### Tomorrow (2026-12-04): App Store listing copy for the update
+### Ship version 1.5.02
 
-Write new App Store copy that highlights what's in the next update. The current copy is in `AppStoreAssets/listing.md`.
+The project is at version 1.5.02, build 1, on `main` (pushed 2026-12-09). The App Store has only had 1.0 for sure. Check App Store Connect for whether any later version went out, because everything below that hasn't is in this update.
 
-- [ ] **What's New:** replace the version 1.0 welcome text with release notes for this update:
-  - bag tracking: add a bag size and see about how many brews are left
-  - a "running low" badge in the Beans list, and a one-tap "Mark finished" when a bag is nearly empty
-  - "Start a new bag" when you buy the same coffee again
-  - layout fix for the "Finished" badge on smaller iPhones
-- [ ] **Promotional text** (170 characters, can change any time without a new build): lead with bag tracking
-- [ ] **Description:** add bag tracking to the beans section (it currently lists roaster, origin, process… and the shelf/favorites/finished filters)
-- [ ] **Keywords:** consider adding words like "bag" or "inventory" if there's room in the 100 characters
-- [ ] **Screenshots (optional):** a Beans list showing the running-low badge, or a bean screen with the Bag card. Raw screens are in `AppStoreAssets/raw/`.
-- [ ] **Marketing site:** add a line about bag tracking to the beans section of `site/index.html`, then redeploy (see `site/README.md`)
-- [ ] Update `AppStoreAssets/listing.md` with the final copy
+**On `main`, not yet confirmed on the App Store:**
+- Dial-in helper: "Help me dial in" on a brew, one suggested change, and the tip offered in Log a Brew once the same method is picked (see "Dial-in helper")
+- "Try it as…": other brew methods suggested for each bean, on the bean screen and in Log a Brew (see "Recommended brew methods for a bean")
+- Saved recipes, and sharing them as links (see "Saved recipes")
+- Sharing brews as links (see "Share recipes and brews with others")
+- A tidier Log a Brew: Beans, Recipe, Brew and Settings sections, with each suggestion next to the fields it fills in
+- Bag tracking: bag size, brews left, running-low badge, Mark finished, Start a new bag (see "Bag tracking")
+- Fix: the "Finished" badge no longer wraps on iPhone 12/13-sized screens (see "Bugs")
+- The thumbs-up rating prompt opens the App Store review page (`AppConfig.appStoreID`, `6840982522`)
 
-### Today (2026-12-04): share brews as links (built, merged to `main`)
+**Store listing** (copy in `AppStoreAssets/listing.md`):
+- [x] Description: dial-in, "Try it as…", and saved and shared recipes added
+- [x] What's New written for the dial-in release
+- [ ] Rename the What's New heading in `listing.md` from 1.5.01 to 1.5.02
+- [ ] If bag tracking and brew sharing haven't shipped yet, add them to What's New and to the description (the beans section doesn't mention bag tracking)
+- [ ] **Promotional text** (170 characters, can change any time): consider leading with the dial-in helper
+- [ ] **Keywords:** consider "dial in" or "bag" if there's room in the 100 characters
+- [ ] **Screenshots (optional):** the dial-in screen, "Try it as…", or the Bag card. Raw screens are in `AppStoreAssets/raw/`.
+- [ ] **Marketing site:** add the dial-in helper, method suggestions, recipe sharing and bag tracking to `site/index.html`, then redeploy (see `site/README.md`)
 
-A Share button on the brew screen sends a link (`https://www.brewjournalapp.com/r#2.…`). Opening it in Brew Journal shows a preview with "Brew this" and "Add beans to library". Without the app, a page on the site shows the brew and an App Store button. See "Share recipes and brews with others" below for what's in it.
-
-- [x] Link format with a version number (`Bloom/Models/SharedBrew.swift`). Private notes and photos are left out. Grind settings are shown as a note, never copied.
-- [x] Share button on the brew screen (system share sheet, link only)
-- [x] Preview screen (`Bloom/Views/SharedBrewView.swift`). It spots beans already in the library (same name and roaster) and asks before adding new ones. An "Update Brew Journal" message appears for links from newer versions.
-- [x] "Brew this" opens Log a Brew with the method, dose, water, schedule and time filled in. Rating, flavor and notes are left for your own tasting.
-- [x] Associated Domains entitlement (`Bloom.entitlements`, `applinks:www.brewjournalapp.com`), plus a `brewjournal://` URL scheme for testing
-- [x] Site: `site/r.html` (the shared brew page) and `site/.well-known/apple-app-site-association`
-- [x] Tested in the simulator using `brewjournal://` links, and the web page in a browser
-- [x] **Fixed 2026-12-04: links split in Messages.** Messages only keeps up to 334 characters as one link and sent the rest as text; a full pour over was 531. Links are now a compressed array (format 2, about 300 characters). Very long brews drop details in this order: roaster tasting notes, region/producer/varietal/altitude, extra tasting notes, flavor profile, grinder name. Bean, recipe and pour schedule always stay.
-- [ ] **Deploy the site** with the new steps in `site/README.md` (`r.html` goes up as `/r`, and the association file as JSON). Then check `https://www.brewjournalapp.com/.well-known/apple-app-site-association` loads.
-- [ ] **Try a real Universal Link on a phone:** install a build, send yourself a link in Messages, tap it. (The simulator can't check this until the site is deployed, and Apple's CDN can take a while to pick up the association file.)
+**Links (brews and recipes):**
+- [ ] **Deploy the site** with the steps in `site/README.md` (`r.html` goes up as `/r`, and the association file as JSON). Then check `https://www.brewjournalapp.com/.well-known/apple-app-site-association` loads. Shared links open a broken page until this is done.
+- [ ] **Try a real Universal Link on a phone:** install a build, send yourself a link in Messages, tap it
 - [ ] When archiving, let Xcode add the Associated Domains capability to the App ID (automatic signing should do it)
-- [ ] Decide whether this ships in the next update with bag tracking, and if so add it to the What's New text
-- [ ] Later: QR code (fits the share cards), `.brewjournal` files for AirDrop, and sharing saved recipes once those exist
+
+**Release checklist:**
+- [x] Version 1.5.02 set (higher than anything on the App Store)
+- [ ] Raise the build number for every upload (it's 1)
+- [ ] **Upgrade test:** install the current App Store version on a phone, log a few brews, then install the new build over it. Check your data is still there, and that bag size, saved recipes and dial-in tips work on existing beans and brews. (Only fresh installs were tested so far.)
+- [ ] **On a device:** tap through "Start a new bag", the rating prompt, and a dial-in tip from start to finish
+- [ ] Archive, upload, then in App Store Connect create the version, pick the build, add the What's New text, and **Submit for Review** (uploading alone doesn't submit it)
 
 ### Back burner: build on the shareable card design
 
@@ -47,21 +49,9 @@ Put on hold 2026-12-04 in favor of "Share recipes and brews with others". The cu
 - [ ] Lay out both cards at full size (1080 × 1080 and 1080 × 1920) with real fonts, so they can be built in SwiftUI
 - [ ] Decide whether a "Get this recipe" QR code goes on the card (ties into "Share recipes and brews with others")
 
-### Ship the next update
-
-Everything below is merged to `main` (pushed 2026-12-03) but not yet on the App Store.
-
-**In this update:**
-- Bag tracking: bag size, brews left, running-low badge, Mark finished, Start a new bag (see "Bag tracking" below)
-- Fix: the "Finished" badge no longer wraps on iPhone 12/13-sized screens (see "Bugs")
-- The thumbs-up rating prompt now opens the App Store review page, using `AppConfig.appStoreID` (`6840982522`). Before this, the ID was empty and it showed Apple's built-in rating pop-up.
-
-**Checklist:**
-- [ ] **Version and build number:** the project is at version 1.02, build 1. Make sure the version is higher than the one live on the App Store, and raise the build number for every upload.
-- [ ] **Upgrade test:** install the current App Store version on a phone, log a few brews, then install the new build over it. Check your data is still there and bag size can be added to existing beans. (Only fresh installs were tested so far.)
-- [ ] **Try "Start a new bag"** on a device (not yet tapped through in testing)
-- [ ] **Check the rating prompt** opens the App Store review page
-- [ ] Archive, upload, then in App Store Connect create the new version, pick the build, add the What's New text, and **Submit for Review** (uploading alone doesn't submit it)
+### Later: more ways to share
+- [ ] QR codes for share links (fits the share cards)
+- [ ] `.brewjournal` files for AirDrop
 
 ### Short term: look up roasters and beans with the Loffee Labs API
 
@@ -195,7 +185,17 @@ Requested 2026-11-29. Open questions to settle before building:
 
 A "Recommended for you" section on the Palate tab, based on the flavor profile of the brews you rate highest (the same weighted 5★/4★ profile behind "Your ideal cup").
 
-Requested 2026-11-29. Open questions to settle before building:
+Requested 2026-11-29. **Built 2026-12-12** on the `palate-recommendations` branch (`Models/PalateRecommendations.swift`). Under "Your ideal cup", with the same gate (4+ rated brews across 4+ beans). Two lines at a time, each with a reason, rotating through the full list each time Palate opens. A badge on the Palate tab when the app opens with recommendations waiting, cleared once Palate is opened. Kinds of line:
+- **Brew next:** up to three unrated beans on the shelf that shares the origin, process or roast level of your 4★+ brews
+- **Brew again:** up to three beans you rate 4★+ on average that you haven't brewed for 4+ days
+- **Look for next:** the origin, process and roast level most of your 4★+ brews share (from 2+ beans)
+- **Conflicting ratings:** traits for "Brew next" and "Look for next" are scored net of dislikes (loved brews add their weight, 4.5★+ double; brews under 2★ take one off). A trait must keep half the loved weight, have 2+ rated brews, and average above your overall rating, so a trait you love and hate about equally isn't recommended. "Flavors you love" also ranks notes on 2+ brews first, and "Less your thing" only names notes on 2+ brews.
+- **Brew tweaks:** per method with 4+ rated brews, how your 4★+ ones differ in temperature (1.5°C+) or ratio
+- **Aging:** the days off roast where your filter or espresso ratings peak (see "How a bag changes with age")
+- **"Not for me"** in each line's ⋯ menu hides it on this device, with "Show hidden suggestions" to undo
+- Not built: partner beans, and flavor-axis matching for beans (needs more data than the bean fields give)
+
+Original notes:
 
 - **What gets recommended:** any mix of these:
   - beans already in your library that match your profile but haven't been brewed lately
@@ -227,7 +227,7 @@ Requested 2026-12-03. Open questions to settle before building:
 
 Suggest how to brew a bean based on the bean itself and the user's preferences.
 
-Requested 2026-12-03, for later. Builds on the expanded preferences above. Open questions to settle before building:
+Requested 2026-12-03. **First part built 2026-12-07** (on `main`): "Try it as…" suggests other methods with starting settings and a one-line reason, on the bean screen and in Log a Brew (it hides once a method is picked). **Aging added 2026-12-12** (branch `palate-recommendations`, see below). Not built yet: limiting suggestions to your own gear (needs "My gear"). Original notes:
 
 - **What gets recommended:** a brew method (e.g. pour over vs. espresso), with starting settings: ratio, water temperature, grind, and brew time.
 - **Where it shows:** on a bean's detail screen ("Try it as…"), and as a suggestion on Log a Brew once a bean is picked.
@@ -243,7 +243,15 @@ Requested 2026-12-03, for later. Builds on the expanded preferences above. Open 
 
 ### Changing methods as a bean ages
 
-Requested 2026-12-03. Suggest switching brew methods, or adjusting the recipe, as a bag ages, so the last third of a bag is still enjoyable.
+Requested 2026-12-03. **Built 2026-12-12** on the `palate-recommendations` branch (`Models/Freshness.swift`):
+- **Freshness card** on the bean screen: "Day 12 off roast", the stage for each way you brew (resting, at its best, past its peak, getting old), and whether that comes from your ratings or the general guide
+- **General windows** by roast level for filter and espresso (espresso rests longer, darker roasts peak and fade sooner). Cold brew is treated as forgiving.
+- **Your own window** once you have 6+ rated, dated brews of filter or espresso across 3+ beans: the week-long stretch (widened into neighbouring weeks) rating 0.3★+ above your average. Before it, after the general resting days, the card says "good for filter, best around days 14–20".
+- **"Try it as…"** scores methods by the bag's age too: resting beans steer away from espresso and toward immersion; fading and old beans toward AeroPress, French press, moka pot and cold brew. The reason line says why ("Day 38 off roast: AeroPress brings out body and sweetness as acidity fades").
+- **Log a Brew** shows a gentle note under the date when the chosen method doesn't suit the bag's age, e.g. espresso at day 6
+- Not built: per roast level or process learned windows (learned windows are per filter/espresso only), the per-bag aging chart, nudges, and freezing
+
+Original notes: Suggest switching brew methods, or adjusting the recipe, as a bag ages, so the last third of a bag is still enjoyable.
 
 - **Rules of thumb to start with:**
   - **very fresh (first few days):** lots of CO₂ makes espresso gush and pour overs bloom unevenly. Suggest immersion (French press, AeroPress, Clever), or a longer bloom, while it rests.
@@ -335,7 +343,7 @@ Requested 2026-12-03. Open questions to settle before building:
 
 After a disappointing brew, suggest one specific change to try next time.
 
-Requested 2026-12-03. Open questions to settle before building:
+Requested 2026-12-03. **Built 2026-12-07** (on `main`): "Help me dial in" on a brew, offered right after saving one rated under 3.5★. The saved tip shows on the bean's "Next time" card ("See suggestion"), and in Log a Brew under Settings ("Try your dial-in change") once the same method is picked (fixed 2026-12-08: it used to show before any method was chosen). Original notes:
 
 - **When it appears:** after saving a brew rated under about 3.5★, or from a "Help me dial in" button on a brew.
 - **How it knows what went wrong:** the flavor sliders people already fill in (acidity, sweetness, body, bitterness, aftertaste). Ask one quick question ("Sour? Bitter? Weak? Harsh?") only when the sliders aren't filled in.
@@ -387,7 +395,7 @@ Requested 2026-12-03. Design direction settled 2026-12-03 (from mockups, saved i
 
 Let people send a recipe or brew to a friend, who can open it in Brew Journal and brew it themselves.
 
-Requested 2026-12-03. **Brew sharing built 2026-12-04** (see "Up next"). Recipe sharing waits for "Saved recipes". Original notes:
+Requested 2026-12-03. **Brew sharing built 2026-12-04, recipe sharing 2026-12-05** (both on `main`). Links are a compressed array (format 2, about 300 characters) so Messages keeps them whole. Private notes and photos are left out, and grind settings show as a note, never copied. Still to do: deploy the site so links open on phones without the app (see "Up next"), and QR codes and AirDrop files later. Original notes:
 
 - **What can be shared:**
   - a **brew**: the bean details (name, roaster, origin, process, roast), the recipe and the pour schedule, rating and flavor notes. No private notes or photos unless chosen.
@@ -410,7 +418,7 @@ Requested 2026-12-03. **Brew sharing built 2026-12-04** (see "Up next"). Recipe 
 
 Name a recipe and reuse it across beans.
 
-Requested 2026-12-03. Open questions to settle before building:
+Requested 2026-12-03. **Built 2026-12-05** (on `main`): save a brew as a recipe, pick one from the Recipe section of Log a Brew, and share it as a link. Original notes:
 
 - **What a recipe holds:** method, dose, water, temperature, grind, brew time and the pour schedule (bloom and pulses), e.g. "My 1:2 espresso" or "4:6 method".
 - **Using one:** pick a recipe on Log a Brew to fill everything in, then adjust. "Brew again" still works for one bean's last brew.
@@ -553,3 +561,8 @@ Reported 2026-12-03. **Fixed 2026-12-03:** the "Finished" badge on a bean card s
 - 2026-12-03: App live on the App Store. Tip products created. `AppConfig.appStoreID` and bundle ID (`com.mb.brewjournal`) set. Feedback email set to `support@brewjournalapp.com`.
 - 2026-12-03: Marketing site live on S3/CloudFront (see "Marketing site on S3").
 - 2026-12-03: Bag tracking (first part) and the iPhone 12 "Finished" badge fix, merged to `main`.
+- 2026-12-04: Share brews as links, merged to `main`. Firebase Analytics tried and reverted; it lives on its own branch, kept out of `main`.
+- 2026-12-05: Saved recipes and recipe sharing, merged to `main`.
+- 2026-12-07: Dial-in helper and "Try it as…" method suggestions, merged to `main`. Log a Brew regrouped into Beans, Recipe, Brew and Settings.
+- 2026-12-08: Dial-in tip in Log a Brew now waits for a matching method.
+- 2026-12-09: Version 1.5.02.

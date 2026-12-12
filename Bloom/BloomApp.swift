@@ -37,13 +37,25 @@ struct BloomApp: App {
 }
 
 struct RootView: View {
+    enum TabID: Hashable { case brews, beans, palate }
+
     @State private var incomingShare: IncomingShare?
+    @State private var tab: TabID = .brews
+    /// A dot on Palate when the app opens with recommendations waiting. Cleared once Palate is opened.
+    @State private var palateBadge = false
+    @Query private var brews: [Brew]
+    @Query private var beans: [Bean]
 
     var body: some View {
-        TabView {
-            Tab("Brews", systemImage: "cup.and.saucer") { BrewListView() }
-            Tab("Beans", systemImage: "leaf") { BeanLibraryView() }
-            Tab("Palate", systemImage: "chart.bar.xaxis") { PalateView() }
+        TabView(selection: $tab) {
+            Tab("Brews", systemImage: "cup.and.saucer", value: .brews) { BrewListView() }
+            Tab("Beans", systemImage: "leaf", value: .beans) { BeanLibraryView() }
+            Tab("Palate", systemImage: "chart.bar.xaxis", value: .palate) { PalateView() }
+                .badge(palateBadge ? 1 : 0)
+        }
+        .task { checkPalateBadge() }
+        .onChange(of: tab) { _, new in
+            if new == .palate { palateBadge = false }
         }
         // Shared brew links: https://www.brewjournalapp.com/r#… (Universal Link) or brewjournal://r#…
         .onOpenURL { url in
@@ -51,5 +63,13 @@ struct RootView: View {
             incomingShare = IncomingShare(result: SharedBrew.decode(url))
         }
         .sheet(item: $incomingShare) { SharedBrewView(incoming: $0) }
+    }
+
+    /// Once per launch: badge Palate if it has recommendations to show.
+    private func checkPalateBadge() {
+        guard tab != .palate, PalateRecommendations.isUnlocked(brews) else { return }
+        let raw = UserDefaults.standard.string(forKey: "palate.hiddenRecommendations") ?? ""
+        let hidden = Set(raw.split(separator: "\n").map(String.init))
+        palateBadge = !PalateRecommendations.make(brews: brews, beans: beans, hidden: hidden).isEmpty
     }
 }

@@ -189,6 +189,27 @@ struct BeanDetailView: View {
 
     private var suggestions: [MethodSuggestion] { MethodSuggestions.forBean(bean, allBrews: allBrews) }
 
+    /// How fresh the bag is, from its roast date.
+    private func freshnessCard(_ fresh: Freshness.Status) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "calendar")
+                .foregroundStyle(Theme.moss)
+                .frame(width: 22)
+                .padding(.top, 2)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(fresh.headline).font(.headline).foregroundStyle(Theme.forestDark)
+                Text(fresh.detail).font(.subheadline).foregroundStyle(Theme.bark)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(fresh.source)
+                    .font(.caption).foregroundStyle(Theme.bark.opacity(0.7))
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+        .accessibilityElement(children: .combine)
+    }
+
     /// Methods to try with these beans, each with starting settings and why.
     private var tryItAs: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -244,6 +265,8 @@ struct BeanDetailView: View {
                 }
 
                 stats
+
+                if !bean.isFinished, let fresh = Freshness.status(bean, brews: allBrews) { freshnessCard(fresh) }
 
                 if bean.bagSize != nil, !bean.isFinished { bagCard }
 

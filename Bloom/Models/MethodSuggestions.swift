@@ -61,12 +61,12 @@ enum MethodSuggestions {
         var out: [(MethodSuggestion, Double)] = []
         for (key, method) in spelling {
             let ofMethod = allBrews.filter { $0.method.trimmed.lowercased() == key }
-            out.append(suggest(method: method, bean: bean, brews: ofMethod, count: counts[key] ?? 0))
+            out.append(suggest(method: method, bean: bean, brews: ofMethod, allBrews: allBrews, count: counts[key] ?? 0))
         }
         var shown = out.sorted { $0.1 > $1.1 }.prefix(maxShown).map(\.0)
 
         // One method so far (or none): add the best general fit they haven't tried.
-        if spelling.count <= 1, let pick = generalPick(for: bean, excluding: Set(spelling.keys)) {
+        if spelling.count <= 1, let pick = generalPick(for: bean, excluding: Set(spelling.keys), allBrews: allBrews) {
             shown.append(pick)
         }
         return shown
@@ -74,25 +74,29 @@ enum MethodSuggestions {
 
     // MARK: Scoring a method the user has used
 
-    private static func suggest(method: String, bean: Bean, brews: [Brew], count: Int) -> (MethodSuggestion, Double) {
+    private static func suggest(method: String, bean: Bean, brews: [Brew], allBrews: [Brew], count: Int) -> (MethodSuggestion, Double) {
         let rated = brews.filter { $0.stars > 0 }
         let thisBean = rated.filter { $0.bean === bean }
         let similar = rated.filter { $0.bean !== bean && similarity($0.bean, bean) > 0 }
         let fit = ruleFit(method: method, bean: bean)
+        let aging = Freshness.methodFit(method, bean: bean, brews: allBrews)
 
         // Score: your ratings where they exist (this bean counts most), nudged by the rules of thumb.
         var weighted = 0.0, weights = 0.0
         for b in thisBean { weighted += b.stars * 3; weights += 3 }
         for b in similar { let w = Double(similarity(b.bean, bean)); weighted += b.stars * w; weights += w }
         let base = weights > 0 ? weighted / weights : (rated.isEmpty ? 3.0 : average(rated) - 0.3)
-        let score = base + fit.bonus + min(0.2, Double(count) * 0.02)
+        let score = base + fit.bonus + aging.bonus + min(0.2, Double(count) * 0.02)
 
         // Settings from your best brew of this bean, then of similar beans, then any bean.
         let template = thisBean.max(by: rank) ?? similar.max(by: rank) ?? rated.max(by: rank)
             ?? brews.max { $0.date < $1.date }
 
         let reason: String
-        if let best = thisBean.max(by: rank) {
+        if let line = aging.line, abs(aging.bonus) >= 0.15 {
+            // The bag's age matters more right now than past ratings.
+            reason = line
+        } else if let best = thisBean.max(by: rank) {
             reason = "Your best brew of this bean so far: \(best.stars.starText)"
         } else if !similar.isEmpty, let label = similarLabel(bean) {
             reason = "Your \(label) average \(average(similar).starText) as \(method)"
@@ -148,9 +152,9 @@ enum MethodSuggestions {
 
     // MARK: Rules of thumb
 
-    private enum Roast { case light, medium, dark, unknown }
+    enum Roast { case light, medium, dark, unknown }
 
-    private static func roast(_ bean: Bean) -> Roast {
+    static func roast(_ bean: Bean) -> Roast {
         let r = norm(bean.roastLevel)
         if r.isEmpty { return .unknown }
         if r.contains("dark") { return .dark }
@@ -158,9 +162,9 @@ enum MethodSuggestions {
         return .medium
     }
 
-    private enum MethodFamily { case pourOver, espresso, immersion, aeropress, moka, coldBrew, siphon }
+    enum MethodFamily { case pourOver, espresso, immersion, aeropress, moka, coldBrew, siphon }
 
-    private static func family(_ method: String) -> MethodFamily {
+    static func family(_ method: String) -> MethodFamily {
         let m = method.lowercased()
         if m.contains("espresso") { return .espresso }
         if m.contains("moka") { return .moka }
@@ -203,16 +207,23 @@ enum MethodSuggestions {
     }
 
     /// The best general fit among the standard methods the user hasn't logged.
-    private static func generalPick(for bean: Bean, excluding used: Set<String>) -> MethodSuggestion? {
+    private static func generalPick(for bean: Bean, excluding used: Set<String>, allBrews: [Brew]) -> MethodSuggestion? {
         let candidates = Suggestions.methods.filter { !used.contains($0.lowercased()) }
         let best = candidates
-            .map { ($0, ruleFit(method: $0, bean: bean)) }
+            .map { method -> (String, (bonus: Double, line: String?)) in
+                // The bag's age first, when it has something to say; otherwise the general fit.
+                let fit = ruleFit(method: method, bean: bean)
+                let aging = Freshness.methodFit(method, bean: bean, brews: allBrews)
+                let line = aging.bonus >= 0.15 ? aging.line : fit.line
+                return (method, (fit.bonus + aging.bonus, line))
+            }
             .filter { $0.1.line != nil }
             .max { $0.1.bonus < $1.1.bonus }
         let method = best?.0 ?? (roast(bean) == .dark ? "French Press" : "Pour Over")
         guard !used.contains(method.lowercased()) else { return nil }
         let line = best?.1.line ?? "A good everyday way to get to know new beans"
-        var s = MethodSuggestion(method: method, reason: "You could also try: " + line.lowercasedFirst, isNew: true)
+        let agingLine = line.hasPrefix("Day ") || line.hasPrefix("Roasted")
+        var s = MethodSuggestion(method: method, reason: agingLine ? line : "You could also try: " + line.lowercasedFirst, isNew: true)
         if let d = defaults(method, bean: bean) {
             s.dose = d.dose; s.water = d.water; s.temp = d.temp; s.seconds = d.seconds
         }

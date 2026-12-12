@@ -7,7 +7,10 @@ struct PalateView: View {
     @Query(sort: \Brew.date) private var brews: [Brew]
     @Query private var beans: [Bean]
     @Query private var recipes: [Recipe]
-
+    /// Recommendations hidden with "Not for me", one id per line. Stays on this device.
+    @AppStorage("palate.hiddenRecommendations") private var hiddenRaw = ""
+    /// Counts visits to Palate, so each one shows the next few recommendations.
+    @AppStorage("palate.recommendationVisits") private var visits = 0
 
     private var rated: [Brew] { brews.filter { $0.stars > 0 } }
 
@@ -22,6 +25,7 @@ struct PalateView: View {
                     } else {
                         overview
                         idealCup
+                        recommendations
                         favoriteNotes
                         topBeans
                         topRecipes
@@ -37,6 +41,7 @@ struct PalateView: View {
             }
             .bloomScreen()
             .navigationTitle("Palate")
+            .onAppear { visits += 1 }
             .supportButton()
             .navigationDestination(for: Bean.self) { BeanDetailView(bean: $0) }
             .navigationDestination(for: Brew.self) { BrewDetailView(brew: $0) }
@@ -57,11 +62,83 @@ struct PalateView: View {
         .card()
     }
 
+    private var distinctRatedBeans: Int { Set(rated.compactMap { $0.bean?.persistentModelID }).count }
+
+    /// Same gate as "Your ideal cup", so early suggestions aren't based on one or two cups.
+    private var insightsUnlocked: Bool { PalateRecommendations.isUnlocked(brews) }
+
+    private var hidden: Set<String> { Set(hiddenRaw.split(separator: "\n").map(String.init)) }
+
+    private func hide(_ id: String) {
+        withAnimation { hiddenRaw = (hidden.union([id])).sorted().joined(separator: "\n") }
+    }
+
+    @ViewBuilder
+    private var recommendations: some View {
+        let all = insightsUnlocked ? PalateRecommendations.make(brews: brews, beans: beans, hidden: hidden) : []
+        let recs = PalateRecommendations.rotated(all, visit: visits)
+        if !recs.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                SectionHeader(title: "Recommended for you")
+                ForEach(Array(recs.enumerated()), id: \.element.id) { i, rec in
+                    if i > 0 { Divider().overlay(Theme.creamDeep) }
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: rec.symbol)
+                            .foregroundStyle(Theme.moss)
+                            .frame(width: 22)
+                            .padding(.top, 2)
+                        if let bean = rec.bean {
+                            NavigationLink(value: bean) { recommendationText(rec, chevron: true) }
+                                .buttonStyle(.plain)
+                        } else {
+                            recommendationText(rec, chevron: false)
+                        }
+                        Menu {
+                            Button { hide(rec.id) } label: { Label("Not for me", systemImage: "hand.thumbsdown") }
+                        } label: {
+                            Image(systemName: "ellipsis")
+                                .font(.footnote)
+                                .foregroundStyle(Theme.bark.opacity(0.6))
+                                .frame(width: 28, height: 28)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityLabel("More options for \(rec.title)")
+                    }
+                    .padding(.vertical, 8)
+                }
+                if !hidden.isEmpty {
+                    Button("Show hidden suggestions") { withAnimation { hiddenRaw = "" } }
+                        .font(.caption)
+                        .foregroundStyle(Theme.moss)
+                        .padding(.top, 4)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card()
+        }
+    }
+
+    private func recommendationText(_ rec: PalateRecommendation, chevron: Bool) -> some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(rec.title).font(.headline).foregroundStyle(Theme.forestDark)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(rec.reason).font(.subheadline).foregroundStyle(Theme.bark)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            if chevron {
+                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Theme.bark.opacity(0.5))
+                    .padding(.top, 4)
+            }
+        }
+        .contentShape(Rectangle())
+    }
+
     @ViewBuilder
     private var idealCup: some View {
-        let distinctBeans = Set(rated.compactMap { $0.bean?.persistentModelID }).count
-        let unlocked = rated.count >= PalateInsights.minRatedBrews
-            && distinctBeans >= PalateInsights.minDistinctBeans
+        let distinctBeans = distinctRatedBeans
+        let unlocked = insightsUnlocked
 
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(title: "Your ideal cup")
@@ -136,13 +213,17 @@ struct PalateView: View {
 
     @ViewBuilder
     private var favoriteNotes: some View {
-        // Score each note by how much higher than average its brews rate.
+        // Score each note by how much higher than average its brews rate. Notes on at least two brews
+        // come first, so one cup can't decide a note on its own; single-brew notes only fill the chart
+        // while there are fewer than three of those.
         let overall = average(rated.map(\.stars)) ?? 0
-        let scored: [(note: String, avg: Double, count: Int)] = Dictionary(
+        let all: [(note: String, avg: Double, count: Int)] = Dictionary(
             grouping: rated.flatMap { b in b.flavorNotes.map { ($0, b.stars) } }, by: \.0
         )
         .map { (note: $0.key, avg: average($0.value.map(\.1)) ?? 0, count: $0.value.count) }
         .sorted { ($0.avg, $0.count) > ($1.avg, $1.count) }
+        let backed = all.filter { $0.count >= PalateRecommendations.minTraitBrews }
+        let scored = backed.count >= 3 ? backed : backed + all.filter { $0.count < PalateRecommendations.minTraitBrews }
 
         if !scored.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
@@ -160,7 +241,7 @@ struct PalateView: View {
                 .chartYAxis { AxisMarks { AxisValueLabel().foregroundStyle(Theme.forestDark) } }
                 .frame(height: CGFloat(min(scored.count, 6)) * 34 + 10)
 
-                let avoid = scored.filter { $0.avg < overall - 0.5 }.suffix(3)
+                let avoid = backed.filter { $0.avg < overall - 0.5 }.suffix(3)
                 if !avoid.isEmpty {
                     Text("Less your thing: " + avoid.map(\.note).joined(separator: ", "))
                         .font(.caption)

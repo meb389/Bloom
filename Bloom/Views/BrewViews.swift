@@ -515,6 +515,12 @@ struct BrewFormView: View {
         return MethodSuggestions.forBean(bean, allBrews: allBrews).first { !$0.isNew }
     }
 
+    /// On a new brew: a gentle note when the bag's age doesn't suit the chosen method.
+    private var agingNote: String? {
+        guard brew == nil, let bean = draft.bean else { return nil }
+        return Freshness.brewNote(method: draft.method, bean: bean, brews: allBrews, on: draft.date)
+    }
+
     /// The settings footer: a dial-in reminder first, then a shared grind, then the usual hint.
     private var settingsFooter: String {
         if let change = draft.dialInApplied {
@@ -551,6 +557,11 @@ struct BrewFormView: View {
                 Section("Brew") {
                     SuggestingField(title: "Method", text: $draft.method, suggestions: Suggestions.methods)
                     DateField(title: "When", date: $draft.date, includesTime: true)
+                    if let note = agingNote {
+                        Label(note, systemImage: "calendar")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.bark)
+                    }
                     if let s = methodSuggestion {
                         Button {
                             withAnimation { s.apply(to: &draft) }
