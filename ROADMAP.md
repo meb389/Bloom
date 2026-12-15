@@ -4,41 +4,30 @@ The app is live on the App Store (since 2026-12-03): https://apps.apple.com/us/a
 
 ## Up next
 
-### Ship version 1.5.02
+### Version 1.6.01: in review
 
-The project is at version 1.5.02, build 1, on `main` (pushed 2026-12-09). The App Store has only had 1.0 for sure. Check App Store Connect for whether any later version went out, because everything below that hasn't is in this update.
+Submitted to App Store review by 2026-12-15, version 1.6.01 (build 1), with the updated listing from `AppStoreAssets/listing.md` (1.6.01 What's New and the new description sections). It's everything on `main` as of 2026-12-12:
 
-**On `main`, not yet confirmed on the App Store:**
-- Dial-in helper: "Help me dial in" on a brew, one suggested change, and the tip offered in Log a Brew once the same method is picked (see "Dial-in helper")
-- "Try it as…": other brew methods suggested for each bean, on the bean screen and in Log a Brew (see "Recommended brew methods for a bean")
-- Saved recipes, and sharing them as links (see "Saved recipes")
-- Sharing brews as links (see "Share recipes and brews with others")
-- A tidier Log a Brew: Beans, Recipe, Brew and Settings sections, with each suggestion next to the fields it fills in
-- Bag tracking: bag size, brews left, running-low badge, Mark finished, Start a new bag (see "Bag tracking")
-- Fix: the "Finished" badge no longer wraps on iPhone 12/13-sized screens (see "Bugs")
-- The thumbs-up rating prompt opens the App Store review page (`AppConfig.appStoreID`, `6840982522`)
+- **New in 1.6:** "Recommended for you" on Palate (two at a time, rotating each visit, with a tab badge), your sweet spot after roasting, the freshness card on each bean, age-aware "Try it as…", and the freshness note in Log a Brew (see "Recommendations on Palate" and "Changing methods as a bean ages")
+- **From 1.5:** dial-in helper, "Try it as…", saved recipes and recipe links, brew links, and the regrouped Log a Brew
+- **Earlier on `main`:** bag tracking, the "Finished" badge fix, and the rating prompt opening the App Store review page
 
-**Store listing** (copy in `AppStoreAssets/listing.md`):
-- [x] Description: dial-in, "Try it as…", and saved and shared recipes added
-- [x] What's New written for the dial-in release
-- [ ] Rename the What's New heading in `listing.md` from 1.5.01 to 1.5.02
-- [ ] If bag tracking and brew sharing haven't shipped yet, add them to What's New and to the description (the beans section doesn't mention bag tracking)
-- [ ] **Promotional text** (170 characters, can change any time): consider leading with the dial-in helper
-- [ ] **Keywords:** consider "dial in" or "bag" if there's room in the 100 characters
-- [ ] **Screenshots (optional):** the dial-in screen, "Try it as…", or the Bag card. Raw screens are in `AppStoreAssets/raw/`.
-- [ ] **Marketing site:** add the dial-in helper, method suggestions, recipe sharing and bag tracking to `site/index.html`, then redeploy (see `site/README.md`)
+**While it's in review:**
+- [ ] **Deploy the site** with the steps in `site/README.md` (`r.html` goes up as `/r`, and the association file as JSON). Then check `https://www.brewjournalapp.com/.well-known/apple-app-site-association` loads. Shared brew and recipe links open a broken page until this is done, and 1.6.01 lets people send them.
+- [ ] **Marketing site:** add the Palate recommendations, freshness, dial-in helper, method suggestions, recipe sharing and bag tracking to `site/index.html`, then redeploy
 
-**Links (brews and recipes):**
-- [ ] **Deploy the site** with the steps in `site/README.md` (`r.html` goes up as `/r`, and the association file as JSON). Then check `https://www.brewjournalapp.com/.well-known/apple-app-site-association` loads. Shared links open a broken page until this is done.
-- [ ] **Try a real Universal Link on a phone:** install a build, send yourself a link in Messages, tap it
-- [ ] When archiving, let Xcode add the Associated Domains capability to the App ID (automatic signing should do it)
+**Once it's approved and live:**
+- [ ] Release it, if it's set to manual release, and check the App Store page shows 1.6.01
+- [ ] **Update test:** on a phone with the previous App Store version and some brews, update from the App Store. Check your data is still there, and that bag size, saved recipes, dial-in tips and the freshness card work on existing beans and brews.
+- [ ] **On a device:** tap through "Start a new bag", the rating prompt, a dial-in tip, and the Palate badge and recommendations
+- [ ] **Try a real Universal Link on a phone:** send yourself a brew link in Messages and tap it (needs the site deployed first)
+- [ ] **Promotional text** (170 characters, can change any time without a new build): consider leading with "Recommended for you"
+- [ ] **Keywords:** consider "freshness", "dial in" or "bag" if there's room in the 100 characters
+- [ ] **Screenshots (optional):** Palate recommendations, the freshness card, the dial-in screen. Raw screens are in `AppStoreAssets/raw/`.
 
-**Release checklist:**
-- [x] Version 1.5.02 set (higher than anything on the App Store)
-- [ ] Raise the build number for every upload (it's 1)
-- [ ] **Upgrade test:** install the current App Store version on a phone, log a few brews, then install the new build over it. Check your data is still there, and that bag size, saved recipes and dial-in tips work on existing beans and brews. (Only fresh installs were tested so far.)
-- [ ] **On a device:** tap through "Start a new bag", the rating prompt, and a dial-in tip from start to finish
-- [ ] Archive, upload, then in App Store Connect create the version, pick the build, add the What's New text, and **Submit for Review** (uploading alone doesn't submit it)
+**Next release:**
+- [ ] Raise the build number for every upload (it's 1), and the version above 1.6.01
+- [ ] In `listing.md`, start a new What's New section; the 1.6.01 and 1.5.01 sections there are history
 
 ### Back burner: build on the shareable card design
 
@@ -185,7 +174,7 @@ Requested 2026-11-29. Open questions to settle before building:
 
 A "Recommended for you" section on the Palate tab, based on the flavor profile of the brews you rate highest (the same weighted 5★/4★ profile behind "Your ideal cup").
 
-Requested 2026-11-29. **Built 2026-12-12** on the `palate-recommendations` branch (`Models/PalateRecommendations.swift`). Under "Your ideal cup", with the same gate (4+ rated brews across 4+ beans). Two lines at a time, each with a reason, rotating through the full list each time Palate opens. A badge on the Palate tab when the app opens with recommendations waiting, cleared once Palate is opened. Kinds of line:
+Requested 2026-11-29. **Built 2026-12-12, shipping in 1.6.01** (`Models/PalateRecommendations.swift`). Under "Your ideal cup", with the same gate (4+ rated brews across 4+ beans). Two lines at a time, each with a reason, rotating through the full list each time Palate opens. A badge on the Palate tab when the app opens with recommendations waiting, cleared once Palate is opened. Kinds of line:
 - **Brew next:** up to three unrated beans on the shelf that shares the origin, process or roast level of your 4★+ brews
 - **Brew again:** up to three beans you rate 4★+ on average that you haven't brewed for 4+ days
 - **Look for next:** the origin, process and roast level most of your 4★+ brews share (from 2+ beans)
@@ -227,7 +216,7 @@ Requested 2026-12-03. Open questions to settle before building:
 
 Suggest how to brew a bean based on the bean itself and the user's preferences.
 
-Requested 2026-12-03. **First part built 2026-12-07** (on `main`): "Try it as…" suggests other methods with starting settings and a one-line reason, on the bean screen and in Log a Brew (it hides once a method is picked). **Aging added 2026-12-12** (branch `palate-recommendations`, see below). Not built yet: limiting suggestions to your own gear (needs "My gear"). Original notes:
+Requested 2026-12-03. **First part built 2026-12-07** (on `main`): "Try it as…" suggests other methods with starting settings and a one-line reason, on the bean screen and in Log a Brew (it hides once a method is picked). **Aging added 2026-12-12, in 1.6.01** (see below). Not built yet: limiting suggestions to your own gear (needs "My gear"). Original notes:
 
 - **What gets recommended:** a brew method (e.g. pour over vs. espresso), with starting settings: ratio, water temperature, grind, and brew time.
 - **Where it shows:** on a bean's detail screen ("Try it as…"), and as a suggestion on Log a Brew once a bean is picked.
@@ -243,7 +232,7 @@ Requested 2026-12-03. **First part built 2026-12-07** (on `main`): "Try it as…
 
 ### Changing methods as a bean ages
 
-Requested 2026-12-03. **Built 2026-12-12** on the `palate-recommendations` branch (`Models/Freshness.swift`):
+Requested 2026-12-03. **Built 2026-12-12, shipping in 1.6.01** (`Models/Freshness.swift`):
 - **Freshness card** on the bean screen: "Day 12 off roast", the stage for each way you brew (resting, at its best, past its peak, getting old), and whether that comes from your ratings or the general guide
 - **General windows** by roast level for filter and espresso (espresso rests longer, darker roasts peak and fade sooner). Cold brew is treated as forgiving.
 - **Your own window** once you have 6+ rated, dated brews of filter or espresso across 3+ beans: the week-long stretch (widened into neighbouring weeks) rating 0.3★+ above your average. Before it, after the general resting days, the card says "good for filter, best around days 14–20".
@@ -566,3 +555,5 @@ Reported 2026-12-03. **Fixed 2026-12-03:** the "Finished" badge on a bean card s
 - 2026-12-07: Dial-in helper and "Try it as…" method suggestions, merged to `main`. Log a Brew regrouped into Beans, Recipe, Brew and Settings.
 - 2026-12-08: Dial-in tip in Log a Brew now waits for a matching method.
 - 2026-12-09: Version 1.5.02.
+- 2026-12-12: Palate recommendations (rotating, with a tab badge and net-of-dislikes scoring) and bag freshness, merged to `main`. Version 1.6.01.
+- 2026-12-15: 1.6.01 submitted for App Store review with the updated listing.
