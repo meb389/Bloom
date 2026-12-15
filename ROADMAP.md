@@ -14,7 +14,7 @@ Submitted to App Store review by 2026-12-15, version 1.6.01 (build 1), with the 
 
 **While it's in review:**
 - [x] **Deploy the site** (2026-12-15): `/r` re-uploaded with recipe support and the CloudFront cache cleared. Tested live: brew and recipe links both show in a browser, and the association file loads as JSON and is cached on Apple's CDN.
-- [ ] **Marketing site:** add the Palate recommendations, freshness, dial-in helper, method suggestions, recipe sharing and bag tracking to `site/index.html`, then redeploy
+- [x] **Marketing site** (2026-12-15): home page now covers Palate recommendations, freshness and "Try it as…", the dial-in helper, saved and shared recipes, and bag tracking, with new screenshots (`img/07`–`09`, full size in `AppStoreAssets/raw/`). Deployed.
 
 **Once it's approved and live:**
 - [ ] Release it, if it's set to manual release, and check the App Store page shows 1.6.01
@@ -558,3 +558,4 @@ Reported 2026-12-03. **Fixed 2026-12-03:** the "Finished" badge on a bean card s
 - 2026-12-12: Palate recommendations (rotating, with a tab badge and net-of-dislikes scoring) and bag freshness, merged to `main`. Version 1.6.01.
 - 2026-12-15: 1.6.01 submitted for App Store review with the updated listing.
 - 2026-12-15: Share page redeployed with recipe links, and the live site tested.
+- 2026-12-15: Marketing site updated with the 1.5 and 1.6 features and deployed.
