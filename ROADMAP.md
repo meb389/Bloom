@@ -13,7 +13,7 @@ Submitted to App Store review by 2026-12-15, version 1.6.01 (build 1), with the 
 - **Earlier on `main`:** bag tracking, the "Finished" badge fix, and the rating prompt opening the App Store review page
 
 **While it's in review:**
-- [ ] **Deploy the site** with the steps in `site/README.md` (`r.html` goes up as `/r`, and the association file as JSON). Then check `https://www.brewjournalapp.com/.well-known/apple-app-site-association` loads. Shared brew and recipe links open a broken page until this is done, and 1.6.01 lets people send them.
+- [x] **Deploy the site** (2026-12-15): `/r` re-uploaded with recipe support and the CloudFront cache cleared. Tested live: brew and recipe links both show in a browser, and the association file loads as JSON and is cached on Apple's CDN.
 - [ ] **Marketing site:** add the Palate recommendations, freshness, dial-in helper, method suggestions, recipe sharing and bag tracking to `site/index.html`, then redeploy
 
 **Once it's approved and live:**
@@ -557,3 +557,4 @@ Reported 2026-12-03. **Fixed 2026-12-03:** the "Finished" badge on a bean card s
 - 2026-12-09: Version 1.5.02.
 - 2026-12-12: Palate recommendations (rotating, with a tab badge and net-of-dislikes scoring) and bag freshness, merged to `main`. Version 1.6.01.
 - 2026-12-15: 1.6.01 submitted for App Store review with the updated listing.
+- 2026-12-15: Share page redeployed with recipe links, and the live site tested.
