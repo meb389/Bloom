@@ -63,6 +63,10 @@ final class Bean {
     var bagSize: Double?
     /// When the current bag was opened. Brews before this belong to an earlier bag. nil = count every brew.
     var bagStartedAt: Date?
+    /// Grams left as the user last corrected it by hand (after weighing, spilling or sharing). nil = estimate from brews.
+    var bagGramsCorrected: Double?
+    /// When that correction was made. Brews from then on are taken off the corrected amount.
+    var bagCorrectedAt: Date?
 
     /// A bag with this many brews left or fewer shows as running low.
     static let lowBrewsLeft = 5
@@ -83,11 +87,29 @@ final class Bean {
     }
 
     /// Grams left in the bag. Brews logged without a dose count as the typical dose.
+    /// After a correction by hand, counts down from that amount instead of the bag size.
     var gramsLeft: Double? {
         guard let bagSize, bagSize > 0 else { return nil }
         let fallback = typicalDose ?? 0
+        if let corrected = bagGramsCorrected, let at = bagCorrectedAt {
+            let used = brewsFromBag.filter { $0.date >= at }.reduce(0) { $0 + ($1.dose ?? fallback) }
+            return max(0, corrected - used)
+        }
         let used = brewsFromBag.reduce(0) { $0 + ($1.dose ?? fallback) }
         return max(0, bagSize - used)
+    }
+
+    /// Set what's left in the bag by hand. Clamped to the bag size.
+    func correctGramsLeft(_ grams: Double) {
+        guard let bagSize, bagSize > 0 else { return }
+        bagGramsCorrected = min(max(0, grams), bagSize)
+        bagCorrectedAt = Date()
+    }
+
+    /// Go back to estimating from brews alone.
+    func clearGramsCorrection() {
+        bagGramsCorrected = nil
+        bagCorrectedAt = nil
     }
 
     /// Whole brews left at the typical dose. nil until there's a bag size and at least one dose.
@@ -117,6 +139,7 @@ final class Bean {
     func startNewBag() {
         bagStartedAt = Date()
         isFinished = false
+        clearGramsCorrection()
     }
 }
 

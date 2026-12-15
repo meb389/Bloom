@@ -182,6 +182,8 @@ struct BeanDetailView: View {
     @State private var editing = false
     @State private var logging = false
     @State private var confirmDelete = false
+    @State private var correctingGrams = false
+    @State private var gramsLeftText = ""
 
     private var sortedBrews: [Brew] { bean.brews.sorted { $0.date > $1.date } }
     @Query private var allBrews: [Brew]
@@ -343,6 +345,19 @@ struct BeanDetailView: View {
             }
         }
         .sheet(isPresented: $editing) { BeanFormView(bean: bean) }
+        .alert("How much is left?", isPresented: $correctingGrams) {
+            TextField("Grams", text: $gramsLeftText).keyboardType(.decimalPad)
+            Button("Save") {
+                let g = Double(gramsLeftText.replacingOccurrences(of: ",", with: ".").trimmed)
+                if let g { withAnimation { bean.correctGramsLeft(g) } }
+            }
+            if bean.bagGramsCorrected != nil {
+                Button("Use the estimate") { withAnimation { bean.clearGramsCorrection() } }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Weigh the bag or make a guess, in grams. Brews you log from now on are taken off this amount.")
+        }
         .sheet(isPresented: $logging) { BrewFormView(brew: nil, preselectedBean: bean) }
         .confirmationDialog("Delete these beans and all their brews?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
@@ -371,10 +386,21 @@ struct BeanDetailView: View {
             HStack(alignment: .firstTextBaseline) {
                 SectionHeader(title: "Bag")
                 Spacer()
-                Text("\(left.rounded().clean) of \(size.clean) g left")
+                Button {
+                    gramsLeftText = left.rounded().clean
+                    correctingGrams = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Text("\(left.rounded().clean) of \(size.clean) g left")
+                        Image(systemName: "pencil").font(.caption.weight(.semibold)).foregroundStyle(Theme.moss)
+                    }
                     .font(.subheadline).foregroundStyle(Theme.forestDark)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(left.rounded().clean) of \(size.clean) grams left")
+                .accessibilityHint("Correct how much is left")
             }
-            ProgressView(value: size > 0 ? left / size : 0)
+            ProgressView(value: size > 0 ? min(1, left / size) : 0)
                 .tint(bean.isRunningLow ? Theme.honey : Theme.moss)
             Text(bean.brewsLeftText ?? "Log a brew with a dose to estimate how many brews are left.")
                 .font(.subheadline)
@@ -441,7 +467,9 @@ struct BeanDraft {
         b.process = process.trimmed; b.roastLevel = roastLevel.trimmed; b.altitude = altitude.trimmed
         b.notes = notes.trimmed; b.tastingNotes = tastingNotes; b.photoData = photoData
         b.roastDate = hasRoastDate ? roastDate : nil
-        b.bagSize = bagSize.flatMap { $0 > 0 ? $0 : nil }
+        let newSize = bagSize.flatMap { $0 > 0 ? $0 : nil }
+        if newSize != b.bagSize { b.clearGramsCorrection() }   // a new bag size starts the count fresh
+        b.bagSize = newSize
     }
 }
 

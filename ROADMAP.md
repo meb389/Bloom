@@ -98,7 +98,6 @@ Requested 2026-12-05. Use the Loffee Labs coffee database so people can find the
 - [ ] Overlaps with "Featured beans from partners" and "Recommendations on Palate" below: settle how they fit together
 
 ### Open items
-- [ ] Bag tracking: let people correct grams left by hand
 - [ ] Optional: turn off the old GitHub Pages site and remove `docs/`
 - [ ] When creating Firebase, Google Ads, AdMob and Meta accounts, use `support@brewjournalapp.com`
 - [ ] **Set up AppTweak tracking for Brew Journal:** add the app, track its keyword rankings (start with the ones in `AppStoreAssets/listing.md`) and add similar coffee journal apps as competitors
@@ -281,7 +280,7 @@ Requested 2026-12-03. Open questions to settle before building:
   - Bean screen: a Bag card with grams left, a progress bar and the brews-left estimate, with "Mark bag finished" at 2 or fewer.
   - "Start a new bag" in the bean's ⋯ menu resets the count for a fresh bag of the same coffee (brews before that don't count).
   - Thresholds are `Bean.lowBrewsLeft` and `Bean.nearlyEmptyBrewsLeft` in `Models.swift`.
-- [ ] **Correcting the estimate:** let people adjust grams left by hand (e.g. after spilling or sharing beans).
+- [x] **Correcting the estimate (built 2026-12-15):** tap "x of y g left" on the Bag card to enter what's left (after weighing, spilling or sharing). Brews logged after that are taken off the corrected amount. "Use the estimate" undoes it; "Start a new bag" and changing the bag size clear it. Stored as `bagGramsCorrected` and `bagCorrectedAt` on `Bean` (new optional fields, so existing data migrates on its own).
 - **Freshness:** use `roastDate` to show "Day 9 off roast". Label rough windows (resting, at its best, fading) that differ for espresso and filter. Keep the wording gentle, since this is a rule of thumb.
 - [x] **Running out:** never marked automatically. The "Mark finished" button appears from 2 brews left.
 - **Reminders (optional):** a local notification when a favorite bag is nearly empty, to reorder. No server needed.
@@ -559,3 +558,4 @@ Reported 2026-12-03. **Fixed 2026-12-03:** the "Finished" badge on a bean card s
 - 2026-12-15: 1.6.01 submitted for App Store review with the updated listing.
 - 2026-12-15: Share page redeployed with recipe links, and the live site tested.
 - 2026-12-15: Marketing site updated with the 1.5 and 1.6 features and deployed.
+- 2026-12-15: Bag tracking: correct grams left by hand.
